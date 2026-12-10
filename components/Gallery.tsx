@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import styled from "styled-components";
 import { errorMessage } from "../lib/api";
 import UserCookie from "../utils/UserCookie";
 import {
   assetUrl,
   galleryApi,
+  resizeImage,
   type AlbumSummary,
   type AlbumWithPhotos,
   type GallerySection,
@@ -130,6 +131,13 @@ export default function Gallery({ section }: GalleryProps) {
   const [newTitle, setNewTitle] = useState("");
   const [creating, setCreating] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
+  // Envoi de photos : `done` sur `total` fichiers, ou `null` si aucun envoi en cours.
+  const [upload, setUpload] = useState<{ done: number; total: number } | null>(
+    null,
+  );
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  // Même principe que `reloadKey`, mais pour recharger l'album ouvert.
+  const [albumReloadKey, setAlbumReloadKey] = useState(0);
 
   useEffect(() => {
     const user = UserCookie.get();
@@ -230,9 +238,33 @@ export default function Gallery({ section }: GalleryProps) {
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, albumReloadKey]);
 
   const current = album?.id === selectedId ? album : null;
+
+  const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
+    if (selectedId === null || files.length === 0) return;
+
+    setUploadError(null);
+
+    try {
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        setUpload({ done: index, total: files.length });
+        const blob = await resizeImage(file);
+        await galleryApi.uploadPhoto(selectedId, blob, file.name);
+      }
+    } catch (cause) {
+      setUploadError(errorMessage(cause));
+    } finally {
+      setUpload(null);
+      input.value = "";
+      setAlbumReloadKey((k) => k + 1);
+      setReloadKey((k) => k + 1);
+    }
+  };
 
   // Photo agrandie : index dans `current.photos`, ou `null` si la visionneuse est fermée.
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -286,6 +318,29 @@ export default function Gallery({ section }: GalleryProps) {
           </Button>
           <h2>{current?.title ?? "Album"}</h2>
         </PanelHeader>
+
+        {isAdmin && (
+          <form>
+            <Input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleFiles}
+              disabled={upload !== null}
+              aria-label="Ajouter des photos"
+            />
+            {upload !== null && (
+              <p>
+                Envoi {upload.done + 1}/{upload.total}…
+              </p>
+            )}
+            {uploadError && (
+              <Banner $tone="danger" role="alert">
+                {uploadError}
+              </Banner>
+            )}
+          </form>
+        )}
 
         {current === null && !albumError ? (
           <Spinner />
