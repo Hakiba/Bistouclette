@@ -63,6 +63,10 @@ const AlbumCard = styled.button`
   }
 `;
 
+const PhotoItem = styled.div`
+  position: relative;
+`;
+
 const PhotoGrid = styled.div`
   display: grid;
   ${fluidColumns("160px")};
@@ -108,6 +112,20 @@ const LightboxControls = styled.div`
   color: #fff;
 `;
 
+const DeletePhotoButton = styled(Button)`
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+`;
+
+const CoverButton = styled(Button)`
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 1;
+`;
+
 /** Index voisin de `index` (`delta` = -1 ou +1) dans une liste de `count` éléments, en bouclant. */
 const stepIndex = (index: number | null, delta: number, count: number) =>
   index === null ? null : (index + delta + count) % count;
@@ -116,7 +134,7 @@ interface GalleryProps {
   section: GallerySection;
 }
 
-/** Galerie d'une section : grille d'albums (les photos d'un album viennent à l'étape suivante). */
+/** Galerie d'une section : grille d'albums puis photos de l'album ouvert. */
 export default function Gallery({ section }: GalleryProps) {
   const [albums, setAlbums] = useState<AlbumSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,7 +153,7 @@ export default function Gallery({ section }: GalleryProps) {
   const [upload, setUpload] = useState<{ done: number; total: number } | null>(
     null,
   );
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   // Même principe que `reloadKey`, mais pour recharger l'album ouvert.
   const [albumReloadKey, setAlbumReloadKey] = useState(0);
 
@@ -247,7 +265,7 @@ export default function Gallery({ section }: GalleryProps) {
     const files = Array.from(input.files ?? []);
     if (selectedId === null || files.length === 0) return;
 
-    setUploadError(null);
+    setActionError(null);
 
     try {
       for (let index = 0; index < files.length; index++) {
@@ -257,13 +275,67 @@ export default function Gallery({ section }: GalleryProps) {
         await galleryApi.uploadPhoto(selectedId, blob, file.name);
       }
     } catch (cause) {
-      setUploadError(errorMessage(cause));
+      setActionError(errorMessage(cause));
     } finally {
       setUpload(null);
       input.value = "";
       setAlbumReloadKey((k) => k + 1);
       setReloadKey((k) => k + 1);
     }
+  };
+
+  const handleDeletePhoto = async (photoId: number) => {
+    if (!window.confirm("Supprimer cette photo ?")) return;
+
+    setActionError(null);
+
+    try {
+      await galleryApi.deletePhoto(photoId);
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setAlbumReloadKey((k) => k + 1);
+      setReloadKey((k) => k + 1);
+    }
+  };
+
+  const handleDeleteAlbum = async (albumId: number) => {
+    if (!window.confirm("Supprimer cet album et toutes ses photos ?")) return;
+
+    setActionError(null);
+
+    try {
+      await galleryApi.deleteAlbum(albumId);
+      // L'album n'existe plus : retour à la liste, rechargée.
+      setSelectedId(null);
+      setReloadKey((k) => k + 1);
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    }
+  };
+
+  const handleUpdateAlbum = async (
+    albumId: number,
+    changes: { title?: string; coverPhotoId?: number },
+  ) => {
+    setActionError(null);
+
+    try {
+      await galleryApi.updateAlbum(albumId, changes);
+      // Le titre et la couverture apparaissent aussi dans la grille : on recharge les deux.
+      setAlbumReloadKey((k) => k + 1);
+      setReloadKey((k) => k + 1);
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    }
+  };
+
+  const handleRenameAlbum = (albumId: number, currentTitle: string) => {
+    const title = window.prompt("Nouveau titre de l'album", currentTitle)?.trim();
+    // Annulation, saisie vide ou titre inchangé : rien à envoyer.
+    if (!title || title === currentTitle) return;
+
+    handleUpdateAlbum(albumId, { title });
   };
 
   // Photo agrandie : index dans `current.photos`, ou `null` si la visionneuse est fermée.
@@ -312,11 +384,33 @@ export default function Gallery({ section }: GalleryProps) {
             onClick={() => {
               setLightboxIndex(null);
               setSelectedId(null);
+              setActionError(null);
             }}
           >
             ← Albums
           </Button>
           <h2>{current?.title ?? "Album"}</h2>
+          {isAdmin && current && (
+            <Button
+              type="button"
+              $variant="secondary"
+              $small
+              onClick={() => handleRenameAlbum(current.id, current.title)}
+            >
+              Renommer
+            </Button>
+          )}
+          {isAdmin && current && (
+            <Button
+              type="button"
+              $variant="danger"
+              $small
+              disabled={upload !== null}
+              onClick={() => handleDeleteAlbum(current.id)}
+            >
+              Supprimer l&apos;album
+            </Button>
+          )}
         </PanelHeader>
 
         {isAdmin && (
@@ -334,9 +428,9 @@ export default function Gallery({ section }: GalleryProps) {
                 Envoi {upload.done + 1}/{upload.total}…
               </p>
             )}
-            {uploadError && (
+            {actionError && (
               <Banner $tone="danger" role="alert">
-                {uploadError}
+                {actionError}
               </Banner>
             )}
           </form>
@@ -353,19 +447,47 @@ export default function Gallery({ section }: GalleryProps) {
         ) : (
           <PhotoGrid>
             {current?.photos.map((photo, index) => (
-              <PhotoThumb
-                key={photo.id}
-                type="button"
-                onClick={() => setLightboxIndex(index)}
-              >
-                {/* Photos uploadées servies par le backend : next/image n'optimiserait rien (unoptimized). */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={assetUrl(photo.url)}
-                  alt={`Photo ${photo.id} de l'album ${current.title}`}
-                  loading="lazy"
-                />
-              </PhotoThumb>
+              <PhotoItem key={photo.id}>
+                <PhotoThumb
+                  type="button"
+                  onClick={() => setLightboxIndex(index)}
+                >
+                  {/* Photos uploadées servies par le backend : next/image n'optimiserait rien (unoptimized). */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={assetUrl(photo.url)}
+                    alt={`Photo ${photo.id} de l'album ${current.title}`}
+                    loading="lazy"
+                  />
+                </PhotoThumb>
+                {isAdmin && (
+                  <CoverButton
+                    type="button"
+                    $variant="secondary"
+                    $small
+                    disabled={current.coverPhotoId === photo.id}
+                    aria-label={`Choisir la photo ${photo.id} comme couverture`}
+                    onClick={() =>
+                      handleUpdateAlbum(current.id, { coverPhotoId: photo.id })
+                    }
+                  >
+                    {current.coverPhotoId === photo.id
+                      ? "Couverture ✓"
+                      : "Couverture"}
+                  </CoverButton>
+                )}
+                {isAdmin && (
+                  <DeletePhotoButton
+                    type="button"
+                    $variant="danger"
+                    $small
+                    aria-label={`Supprimer la photo ${photo.id}`}
+                    onClick={() => handleDeletePhoto(photo.id)}
+                  >
+                    Supprimer
+                  </DeletePhotoButton>
+                )}
+              </PhotoItem>
             ))}
           </PhotoGrid>
         )}
