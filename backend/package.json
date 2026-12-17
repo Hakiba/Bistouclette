@@ -52,6 +52,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
+    "@fastify/multipart": "10.1.7",
     "@fastify/static": "^10.1.12",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
