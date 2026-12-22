@@ -75,9 +75,7 @@ export default function MatchPage() {
                   </Stack>
                 )}
                 <MatchPhotos match={match} />
-                <div>
-                  <AdminLink href={adminUrl.match(match.id)}>Gérer ce match</AdminLink>
-                </div>
+                <AdminLink href={adminUrl.match(match.id)}>Gérer ce match</AdminLink>
               </TwoColumns>
             </Container>
           </Section>

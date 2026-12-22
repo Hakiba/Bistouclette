@@ -90,8 +90,8 @@ interface RouteMapProps {
   track: Track;
   /** Étape mise en avant ; toutes si `null`. */
   selected?: number | null;
-  /** `focus` : serré sur le parcours. `full` : toute l'image, pour une section pleine largeur. */
-  framing?: "focus" | "full";
+  /** `focus` : serré sur le parcours. `full` : toute l'image, pour une section pleine largeur. `left` : pareil, calée sur le parcours, à gauche. */
+  framing?: "focus" | "full" | "left";
   /** Dessin par-dessus la carte, dans ses coordonnées. */
   children?: ReactNode;
 }
@@ -104,8 +104,8 @@ export function RouteMap({ track, selected = null, framing = "focus", children }
 
   return (
     <Svg
-      viewBox={framing === "full" ? `0 0 ${width} ${height}` : track.focus.join(" ")}
-      preserveAspectRatio='xMidYMid slice'
+      viewBox={framing !== "focus" ? `0 0 ${width} ${height}` : track.focus.join(" ")}
+      preserveAspectRatio={framing === "left" ? "xMinYMid slice" : "xMidYMid slice"}
       role='img'
       aria-label={`Carte en relief du parcours, étape par étape : ${names.join(", ")}`}
     >

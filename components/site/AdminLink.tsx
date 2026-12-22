@@ -7,8 +7,10 @@ export function AdminLink({ href, children }: { href: string; children: string }
   const { isAdmin } = useSession();
 
   return isAdmin ? (
-    <TextLink as={Link} href={href}>
-      {children}
-    </TextLink>
+    <div>
+      <TextLink as={Link} href={href}>
+        {children}
+      </TextLink>
+    </div>
   ) : null;
 }

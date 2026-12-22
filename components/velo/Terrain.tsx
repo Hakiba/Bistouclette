@@ -15,6 +15,7 @@ import {
   layout,
   radius,
   shadow,
+  wide,
   type Stat,
 } from "../ds";
 import { ReliefCredit, RouteMap } from "./RouteMap";
@@ -28,14 +29,14 @@ const Frame = styled.section`
     height: min(118cqw, 640px);
   }
 
-  .map-full {
+  .map-full,
+  .map-wide {
     display: none;
   }
 
   ${desktop} {
     .map {
-      /* Garde les proportions de la carte sur un très grand écran, sans rogner le parcours. */
-      height: max(820px, 52cqw);
+      height: 820px;
     }
 
     .map-full {
@@ -44,6 +45,25 @@ const Frame = styled.section`
 
     .map-focus {
       display: none;
+    }
+  }
+
+  /* La carte passe à côté de la fiche : étirée sur toute la largeur, elle perdrait le haut et le bas. */
+  ${wide} {
+    background: ${color.skySoft};
+
+    .map {
+      width: min(62%, 1750px);
+      height: min(50cqw, 1080px);
+      clip-path: polygon(0 0, 100% 0, 91% 100%, 0 100%);
+    }
+
+    .map-full {
+      display: none;
+    }
+
+    .map-wide {
+      display: block;
     }
   }
 `;
@@ -87,6 +107,9 @@ export function Terrain({ title, track, stats, download }: TerrainProps) {
         </div>
         <div className='map map-full'>
           <RouteMap track={track} selected={stage} framing='full' />
+        </div>
+        <div className='map map-wide'>
+          <RouteMap track={track} selected={stage} framing='left' />
         </div>
         <ReliefCredit />
         <Card>

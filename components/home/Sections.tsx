@@ -18,21 +18,55 @@ import {
   Text,
   Title2,
   desktop,
+  wide,
 } from "../ds";
 import { Podium } from "../foot/Podium";
 import { ReliefCredit, RouteMap } from "../velo/RouteMap";
+
+const RideMap = styled.div`
+  .wide {
+    display: none;
+  }
+
+  ${wide} {
+    .wide {
+      display: block;
+      height: 100%;
+    }
+
+    .close {
+      display: none;
+    }
+  }
+`;
+
+/** Sur grand écran le cadre montre tout le groupe, sans agrandissement. */
+const JoinPhoto = styled.div`
+  ${wide} {
+    && img {
+      object-position: 50% 58%;
+      transform: none;
+    }
+  }
+`;
 
 /** L'escapade 2023, sur le relief. */
 export function RideSection() {
   return (
     <Split
       minHeight={760}
+      wideHeight='min(47cqw, 1080px)'
       mediaHeight='118cqw'
       media={
-        <div>
-          <RouteMap track={TRACK_2023} />
+        <RideMap>
+          <div className='close' style={{ height: "100%" }}>
+            <RouteMap track={TRACK_2023} />
+          </div>
+          <div className='wide'>
+            <RouteMap track={TRACK_2023} framing='left' />
+          </div>
           <ReliefCredit />
-        </div>
+        </RideMap>
       }
     >
       <Stack $gap={5}>
@@ -110,12 +144,14 @@ export function JoinSection() {
       mediaLast
       mediaHeight='260px'
       media={
-        <TeamPhoto
-          alt='Dos des maillots du club, avec pseudos et numéros'
-          sizes='(min-width: 761px) 100vw, 220vw'
-          $focus='70% 56%'
-          $zoom={1.7}
-        />
+        <JoinPhoto>
+          <TeamPhoto
+            alt='Dos des maillots du club, avec pseudos et numéros'
+            sizes='(min-width: 761px) 100vw, 220vw'
+            $focus='70% 56%'
+            $zoom={1.7}
+          />
+        </JoinPhoto>
       }
     >
       <Stack>
