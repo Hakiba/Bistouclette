@@ -126,6 +126,7 @@ async function createTables() {
       home VARCHAR(128) NOT NULL,
       away VARCHAR(128) NOT NULL,
       venue VARCHAR(255) NOT NULL DEFAULT '',
+      summary TEXT NULL,
       coefficient DECIMAL(5,2) NOT NULL DEFAULT 1,
       score_home INT NULL,
       score_away INT NULL,
@@ -159,6 +160,7 @@ async function migrateMatches() {
   const present = await addMissingColumns('five_matches', {
     kickoff_at: 'DATETIME NULL',
     venue: "VARCHAR(255) NOT NULL DEFAULT ''",
+    summary: 'TEXT NULL',
     coefficient: 'DECIMAL(5,2) NOT NULL DEFAULT 1',
     score_home: 'INT NULL',
     score_away: 'INT NULL',

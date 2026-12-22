@@ -31,6 +31,7 @@ test('GET /api/gallery/:section liste les albums de la section, sans authentific
         id: empty.id,
         section: 'velo',
         title: 'Vide',
+        matchId: null,
         createdAt: empty.createdAt.toISOString(),
         photoCount: 0,
         coverUrl: null,
@@ -39,6 +40,7 @@ test('GET /api/gallery/:section liste les albums de la section, sans authentific
         id: album.id,
         section: 'velo',
         title: 'Ventoux',
+        matchId: null,
         createdAt: album.createdAt.toISOString(),
         photoCount: 2,
         coverUrl: '/api/gallery/files/a.jpg',
@@ -68,6 +70,7 @@ test('GET /api/gallery/albums/:id renvoie l’album et ses photos avec leur URL 
       id: album.id,
       section: 'velo',
       title: 'Ventoux',
+      matchId: null,
       createdAt: album.createdAt.toISOString(),
       coverPhotoId: null,
       photos: [

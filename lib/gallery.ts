@@ -13,6 +13,8 @@ export interface AlbumSummary {
   id: number;
   section: GallerySection;
   title: string;
+  /** Match raconté par l'album, `null` pour un album libre. */
+  matchId: string | null;
   createdAt: string;
   photoCount: number;
   /** `null` pour un album vide. */
@@ -30,6 +32,7 @@ export interface AlbumWithPhotos {
   id: number;
   section: GallerySection;
   title: string;
+  matchId: string | null;
   createdAt: string;
   coverPhotoId: number | null;
   photos: Photo[];
@@ -38,7 +41,7 @@ export interface AlbumWithPhotos {
 export const galleryApi = {
   albums: (section: GallerySection) => api.get<{ albums: AlbumSummary[] }>(`/gallery/${section}`),
   album: (id: number) => api.get<{ album: AlbumWithPhotos }>(`/gallery/albums/${id}`),
-  createAlbum: (input: { section: GallerySection; title: string }) =>
+  createAlbum: (input: { section: GallerySection; title: string; matchId?: string }) =>
     api.post<{ message: string; album: { id: number } }>("/admin/gallery/albums", input),
   updateAlbum: (id: number, changes: { title?: string; coverPhotoId?: number | null }) =>
     api.put<{ message: string }>(`/admin/gallery/albums/${id}`, changes),

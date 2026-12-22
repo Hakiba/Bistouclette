@@ -10,8 +10,8 @@ export const EDITION_2023: EditionInput = {
       id: 'hero',
       type: 'hero',
       title: 'Le vélo, au cœur de l’aventure.',
-      text: 'Le vélo sous toutes ses formes, dans la convivialité et le respect. On part à l’aventure à plusieurs, et on partage ici les parcours de nos escapades.',
-      image: { src: '/dos.png', alt: 'Parcours vélo Bistouclette' },
+      text: 'On part à plusieurs, et on partage ici les parcours de nos escapades.',
+      image: null,
     },
     {
       id: 'stats',
@@ -24,9 +24,20 @@ export const EDITION_2023: EditionInput = {
       ],
     },
     {
+      id: 'route',
+      type: 'route',
+      title: 'Édition 2023',
+      image: { src: '/trace.png', alt: 'Trace du parcours' },
+      gpx: { src: '/BISTOUCLETTE_2023.gpx', name: 'BISTOUCLETTE_2023.gpx' },
+    },
+    {
       id: 'cards',
       type: 'cards',
       title: 'Pourquoi on roule avec le club',
+      image: {
+        src: '/dos.png',
+        alt: 'Six membres du club, de dos, en maillots bleus numérotés devant un lac d’Auvergne',
+      },
       items: [
         {
           title: 'Convivialité',
@@ -41,13 +52,6 @@ export const EDITION_2023: EditionInput = {
           text: 'De la balade à l’escapade sur plusieurs jours : chacun roule à son rythme.',
         },
       ],
-    },
-    {
-      id: 'route',
-      type: 'route',
-      title: 'Le parcours',
-      image: { src: '/trace.png', alt: 'Trace du parcours' },
-      gpx: { src: '/BISTOUCLETTE_2023.gpx', name: 'BISTOUCLETTE_2023.gpx' },
     },
   ],
 }

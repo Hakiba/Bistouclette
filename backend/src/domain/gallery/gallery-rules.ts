@@ -35,6 +35,18 @@ export function assertSectionIsValid(value: unknown): GallerySection {
   return value as GallerySection
 }
 
+/** Un album peut raconter un match du Five. L'identifiant reste facultatif. */
+export function assertMatchIsValid(value: unknown, section: GallerySection): string | null {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (section !== 'five' || typeof value !== 'string' || !/^[\w-]{1,64}$/.test(value)) {
+    throw new GalleryError('ALBUM_MATCH_INVALID', 'Cet album ne peut pas être rattaché à ce match.')
+  }
+
+  return value
+}
+
 export function assertTitleIsValid(value: unknown): string {
   const title = typeof value === 'string' ? value.trim() : ''
 

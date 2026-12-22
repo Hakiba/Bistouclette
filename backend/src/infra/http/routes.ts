@@ -20,6 +20,7 @@ import { registerVeloRoutes } from 'App/infra/http/velo-routes'
 import {
   serializeLeaderboard,
   serializeMatch,
+  serializeMatchPage,
   serializePlayer,
   serializePronostic,
   serializeRules,
@@ -222,6 +223,20 @@ export async function registerRoutes(app: FastifyInstance) {
         leaderboard: serializeLeaderboard(board),
         me: user ? await playerPayload(user.id, board) : null,
       }
+    } catch (cause) {
+      return error(reply, cause)
+    }
+  })
+  app.get('/api/five/matches/:id', async (request, reply) => {
+    try {
+      await ensureFiveSchema()
+      const { id } = request.params as { id: string }
+      const match = await Repository.findMatch(id)
+      if (!match) throw new PronosticError('MATCH_NOT_FOUND', 'Ce match est introuvable.', 404)
+      return serializeMatchPage(
+        match,
+        await Repository.listPronosticsWithPlayers({ matchId: id, limit: 500 })
+      )
     } catch (cause) {
       return error(reply, cause)
     }

@@ -30,6 +30,7 @@ export function serializeAlbum(album: Album) {
     id: album.id,
     section: album.section,
     title: album.title,
+    matchId: album.matchId,
     createdAt: album.createdAt.toISOString(),
     coverPhotoId: album.coverPhotoId,
   }
@@ -40,6 +41,7 @@ export function serializeAlbumSummary(album: AlbumSummary) {
     id: album.id,
     section: album.section,
     title: album.title,
+    matchId: album.matchId,
     createdAt: album.createdAt.toISOString(),
     photoCount: album.photoCount,
     coverUrl: album.coverFilename === null ? null : photoUrl(album.coverFilename),
@@ -51,6 +53,7 @@ export function serializeAlbumWithPhotos(album: AlbumWithPhotos) {
     id: album.id,
     section: album.section,
     title: album.title,
+    matchId: album.matchId,
     createdAt: album.createdAt.toISOString(),
     coverPhotoId: album.coverPhotoId,
     photos: album.photos.map(serializePhoto),

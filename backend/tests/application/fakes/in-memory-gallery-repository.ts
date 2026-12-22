@@ -39,6 +39,7 @@ export class InMemoryGalleryRepository implements GalleryRepository {
       id: this.nextAlbumId++,
       ...input,
       coverPhotoId: null,
+      matchId: input.matchId ?? null,
       createdAt: new Date('2026-11-08T10:00:00'),
     }
     this.albums.push(album)

@@ -15,6 +15,7 @@ type AlbumRow = {
   section: Album['section']
   title: string
   cover_photo_id: number | null
+  match_id: string | null
   created_at: Date
 }
 
@@ -32,7 +33,7 @@ type AlbumSummaryRow = AlbumRow & {
   cover_filename: string | null
 }
 
-const ALBUM_COLUMNS = 'a.id, a.section, a.title, a.cover_photo_id, a.created_at'
+const ALBUM_COLUMNS = 'a.id, a.section, a.title, a.cover_photo_id, a.match_id, a.created_at'
 const PHOTO_COLUMNS = 'id, album_id, filename, caption, uploaded_by, created_at'
 
 async function select<T>(sql: string, bindings: unknown[] = []) {
@@ -51,6 +52,7 @@ function mapAlbum(row: AlbumRow): Album {
     section: row.section,
     title: row.title,
     coverPhotoId: row.cover_photo_id,
+    matchId: row.match_id,
     createdAt: row.created_at,
   }
 }
@@ -93,10 +95,10 @@ export class MySqlGalleryRepository implements GalleryRepository {
   }
 
   public async createAlbum(input: NewAlbum): Promise<Album> {
-    const id = await insert('INSERT INTO gallery_albums (section, title) VALUES (?, ?)', [
-      input.section,
-      input.title,
-    ])
+    const id = await insert(
+      'INSERT INTO gallery_albums (section, title, match_id) VALUES (?, ?, ?)',
+      [input.section, input.title, input.matchId ?? null]
+    )
     const album = await this.findAlbum(id)
     if (!album) {
       throw new Error("L'album vient d'être créé mais reste introuvable.")

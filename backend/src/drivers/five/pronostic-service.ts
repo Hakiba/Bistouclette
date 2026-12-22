@@ -7,6 +7,7 @@ import {
   PronosticError,
   assertCoefficientIsValid,
   assertGoalsAreValid,
+  assertSummaryIsValid,
   isMatchStatus,
   isOpenForPronostics,
   pointsFor,
@@ -242,6 +243,7 @@ export type MatchInput = {
   home: unknown
   away: unknown
   venue?: unknown
+  summary?: unknown
   coefficient?: unknown
   status?: unknown
   scoreHome?: unknown
@@ -269,6 +271,7 @@ export async function saveMatch(
   const scoreHome = parseOptionalScore(input.scoreHome, 'domicile')
   const scoreAway = parseOptionalScore(input.scoreAway, 'extérieur')
   const coefficientInput = input.coefficient
+  const summary = input.summary === undefined ? undefined : assertSummaryIsValid(input.summary)
   const id = String(input.id || '').trim()
 
   return Database.transaction(async (trx) => {
@@ -289,6 +292,8 @@ export async function saveMatch(
       home,
       away,
       venue: String(input.venue || '').trim(),
+      // Un formulaire qui n'envoie pas le résumé ne doit pas l'effacer.
+      summary: summary ?? existing?.summary ?? '',
       coefficient,
       scoreHome,
       scoreAway,

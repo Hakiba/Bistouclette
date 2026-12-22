@@ -110,7 +110,7 @@ export default function AdminHomePage() {
               <Button as={Link} href='/admin/prono'>
                 Gérer les matchs
               </Button>
-              <Button as={Link} href='/five' $variant='secondary'>
+              <Button as={Link} href='/prono' $variant='secondary'>
                 Voir la page
               </Button>
             </ButtonRow>

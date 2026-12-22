@@ -27,7 +27,7 @@ export type EditionBlock = { id: string } & (
   | { type: "text"; title: string; text: string }
   | { type: "gallery"; title: string; images: EditionImage[] }
   | { type: "media"; title: string; text: string; image: EditionImage | null; side: "left" | "right" }
-  | { type: "cards"; title: string; items: { title: string; text: string }[] }
+  | { type: "cards"; title: string; image?: EditionImage | null; items: { title: string; text: string }[] }
   | { type: "route"; title: string; image: EditionImage | null; gpx: { src: string; name: string } | null }
 );
 
@@ -74,7 +74,7 @@ export function createBlock(type: BlockType): EditionBlock {
     case "gallery":
       return { id, type, title: "", images: [] };
     case "cards":
-      return { id, type, title: "", items: [{ title: "", text: "" }] };
+      return { id, type, title: "", image: null, items: [{ title: "", text: "" }] };
     case "route":
       return { id, type, title: "Le parcours", image: null, gpx: null };
   }

@@ -57,7 +57,15 @@ test('seuls les fichiers envoyés sont candidats à la suppression', () => {
 })
 
 test('la couverture est la première photo dans l’ordre de la page', () => {
-  assert.equal(firstImage(EDITION_2023.blocks), '/dos.png')
-  assert.equal(firstImage([...EDITION_2023.blocks].reverse()), '/trace.png')
+  assert.equal(firstImage(EDITION_2023.blocks), '/trace.png')
+  assert.equal(firstImage([...EDITION_2023.blocks].reverse()), '/dos.png')
   assert.equal(firstImage([]), null)
+})
+
+test('une section de cartes peut porter une photo, facultative', () => {
+  const cards = { id: 'a', type: 'cards', title: '', items: [{ title: 'Col', text: '' }] }
+  const [without] = parseEdition(edition([cards])).blocks
+  assert.equal('image' in without && without.image, null)
+  const [withPhoto] = parseEdition(edition([{ ...cards, image: { src: '/dos.png' } }])).blocks
+  assert.deepEqual('image' in withPhoto && withPhoto.image, { src: '/dos.png', alt: '' })
 })

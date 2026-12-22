@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { BLOCK_LABEL, EditionBlock, isBlockEmpty } from "../../lib/velo";
+import { PageContainer } from "../ds";
 import { theme } from "../ui";
-import { BlockView } from "./EditionView";
+import { BlockView, isShownOnMap } from "./EditionView";
 
 /** Largeur du contenu de la page publique sur ordinateur. */
-const PAGE_WIDTH = 1140;
+const PAGE_WIDTH = 1280;
 /** Marge autour de la page réduite, pour ne pas rogner le cadre du bloc choisi. */
 const GUTTER = 8;
 
@@ -25,13 +26,7 @@ const Item = styled.div<{ $selected: boolean }>`
   outline-offset: 6px;
 
   &:not(:first-child) {
-    margin-top: 28px;
-  }
-
-  /* Les blocs gardent leurs marges sur la page ; ici le cadre s'en charge. */
-  > div > section {
-    margin-top: 0;
-    margin-bottom: 0;
+    margin-top: 16px;
   }
 `;
 
@@ -105,11 +100,15 @@ export default function EditionPreview({ blocks, selectedId, onSelect }: Edition
             {/* `inert` : liens et photos de l'aperçu ne captent ni clic ni focus.
                 Posé à la main, car React 18 n'écrit pas cet attribut. */}
             <div ref={(element) => element?.setAttribute("inert", "")}>
-              {isBlockEmpty(block) ? (
-                <Placeholder>{BLOCK_LABEL[block.type]} : à remplir</Placeholder>
-              ) : (
-                <BlockView block={block} />
-              )}
+              <PageContainer>
+                {isBlockEmpty(block) ? (
+                  <Placeholder>{BLOCK_LABEL[block.type]} : à remplir</Placeholder>
+                ) : isShownOnMap(block, blocks) ? (
+                  <Placeholder>{BLOCK_LABEL[block.type]} : affichés sur la carte du parcours</Placeholder>
+                ) : (
+                  <BlockView block={block} blocks={blocks} />
+                )}
+              </PageContainer>
             </div>
             <SelectButton type='button' aria-label={`Modifier : ${BLOCK_LABEL[block.type]}`} onClick={() => onSelect(block.id)} />
           </Item>

@@ -215,7 +215,7 @@ export default function BlockFields({ block, change, upload }: { block: EditionB
     </Field>
   );
 
-  const imageField = "image" in block && (
+  const imageField = ("image" in block || block.type === "cards") && (
     <>
       {block.image && (
         <Card>
@@ -367,6 +367,7 @@ export default function BlockFields({ block, change, upload }: { block: EditionB
       return (
         <>
           {titleField}
+          {imageField}
           {block.items.map((item, index) => (
             <Card key={index}>
               <Row>

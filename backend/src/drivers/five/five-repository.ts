@@ -21,6 +21,8 @@ export type MatchRecord = {
   home: string
   away: string
   venue: string
+  /** Récit du match, affiché sur sa page publique. */
+  summary: string
   coefficient: number
   scoreHome: number | null
   scoreAway: number | null
@@ -62,7 +64,7 @@ export type MatchStatsEntry = {
 }
 
 const MATCH_COLUMNS =
-  'id, kickoff_at, home, away, venue, coefficient, score_home, score_away, status'
+  'id, kickoff_at, home, away, venue, summary, coefficient, score_home, score_away, status'
 const PRONOSTIC_COLUMNS =
   'p.id, p.user_id, p.match_id, p.score_home, p.score_away, p.points, p.created_at, p.settled_at, m.coefficient'
 
@@ -94,6 +96,7 @@ function mapMatch(row: any): MatchRecord {
     home: row.home,
     away: row.away,
     venue: row.venue || '',
+    summary: row.summary || '',
     coefficient: Number(row.coefficient || 1),
     scoreHome: row.score_home === null ? null : Number(row.score_home),
     scoreAway: row.score_away === null ? null : Number(row.score_away),
@@ -153,14 +156,15 @@ export async function findMatch(
 export async function insertMatch(match: MatchRecord, client?: Client): Promise<void> {
   await execute(
     client,
-    `INSERT INTO five_matches (id, kickoff_at, home, away, venue, coefficient, score_home, score_away, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO five_matches (id, kickoff_at, home, away, venue, summary, coefficient, score_home, score_away, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       match.id,
       match.kickoffAt,
       match.home,
       match.away,
       match.venue,
+      match.summary,
       match.coefficient,
       match.scoreHome,
       match.scoreAway,
@@ -172,13 +176,14 @@ export async function insertMatch(match: MatchRecord, client?: Client): Promise<
 export async function updateMatch(match: MatchRecord, client?: Client): Promise<void> {
   await execute(
     client,
-    `UPDATE five_matches SET kickoff_at = ?, home = ?, away = ?, venue = ?, coefficient = ?, score_home = ?,
-     score_away = ?, status = ? WHERE id = ?`,
+    `UPDATE five_matches SET kickoff_at = ?, home = ?, away = ?, venue = ?, summary = ?, coefficient = ?,
+     score_home = ?, score_away = ?, status = ? WHERE id = ?`,
     [
       match.kickoffAt,
       match.home,
       match.away,
       match.venue,
+      match.summary,
       match.coefficient,
       match.scoreHome,
       match.scoreAway,
