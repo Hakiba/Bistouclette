@@ -158,6 +158,14 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
   aucune autre édition ne l'utilise ; un fichier envoyé sans enregistrer reste
   sur le disque.
 
+## Les albums photo du foot
+
+La page `/five` affiche des albums que tout le monde peut consulter. Un admin y
+crée, renomme et supprime les albums, ajoute des photos et choisit la
+couverture, directement sur la page. Les fichiers sont dans le même dossier que
+ceux des éditions vélo (`backend/uploads/`), et sont supprimés avec leur photo ou
+leur album.
+
 ## API
 
 | Méthode | Route | Accès | Rôle |
@@ -174,6 +182,9 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
 | `DELETE` | `/api/five/pronostics/:id` | joueur | retire un pronostic (match encore ouvert) |
 | `GET` | `/api/velo` | public | dernière édition vélo publiée, ou celle de `?edition=2023` |
 | `GET` | `/api/velo/media/:name` | public | photo ou fichier GPX d'une édition |
+| `GET` | `/api/gallery/:section` | public | albums de la section (`five`) |
+| `GET` | `/api/gallery/albums/:id` | public | un album et ses photos |
+| `GET` | `/api/gallery/files/:name` | public | fichier d'une photo |
 | `GET` | `/api/admin/overview` | admin | matchs, pronostics, classement et compteurs |
 | `GET` `POST` | `/api/admin/matches` | admin | liste / crée un match |
 | `PUT` `DELETE` | `/api/admin/matches/:id` | admin | met à jour / supprime |
@@ -185,6 +196,10 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
 | `GET` `POST` | `/api/admin/velo/editions` | admin | liste / crée une édition |
 | `GET` `PUT` `DELETE` | `/api/admin/velo/editions/:id` | admin | lit / met à jour / supprime |
 | `POST` | `/api/admin/velo/restore-2023` | admin | rétablit et publie l'édition 2023 d'origine |
+| `POST` | `/api/admin/gallery/albums` | admin | crée un album `{ section, title }` |
+| `PUT` `DELETE` | `/api/admin/gallery/albums/:id` | admin | renomme ou change la couverture / supprime |
+| `POST` | `/api/admin/gallery/albums/:id/photos` | admin | ajoute une photo (10 Mo maximum) |
+| `DELETE` | `/api/admin/gallery/photos/:id` | admin | supprime une photo |
 | `POST` | `/api/admin/velo/media` | admin | envoie une photo JPEG ou un GPX (10 Mo maximum) |
 
 L'authentification utilise un jeton opaque transmis dans l'en-tête
@@ -210,6 +225,8 @@ lancer les migrations.
 | `five_matches` | rencontres : `kickoff_at`, équipes, lieu, score, statut |
 | `five_pronostics` | un pronostic par `(user_id, match_id)` : score annoncé et points obtenus (`NULL` tant que le match n'est pas réglé) |
 | `velo_editions` | éditions vélo : année, titre, statut et blocs en JSON |
+| `gallery_albums` | albums photo : section, titre et couverture choisie |
+| `gallery_photos` | photos d'un album : fichier et auteur de l'envoi |
 | `password_reset_tokens` | jetons de réinitialisation hachés, à usage unique et valables une heure |
 
 ## Déploiement

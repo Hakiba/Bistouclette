@@ -12,7 +12,7 @@ type Extension = keyof typeof TYPES
  * Le déploiement remplace backend/build et backend/public (rsync --delete) :
  * les fichiers envoyés vivent donc à côté, dans backend/uploads.
  */
-function uploadsPath(): string {
+export function uploadsPath(): string {
   if (process.env.UPLOAD_DIR) return process.env.UPLOAD_DIR
   const root = join(__dirname, '..', '..', '..')
   return join(basename(root) === 'build' ? dirname(root) : root, 'uploads')

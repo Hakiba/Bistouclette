@@ -14,6 +14,8 @@ import * as Pronostics from 'App/drivers/five/pronostic-service'
 import { savePronostic } from 'App/infra/composition/five-use-cases'
 import { PronosticError } from 'App/domain/pronostics/pronostic-rules'
 import { VeloError } from 'App/domain/velo/edition'
+import { galleryUseCases } from 'App/infra/composition/gallery-use-cases'
+import { registerGalleryRoutes } from 'App/infra/http/gallery-routes'
 import { registerVeloRoutes } from 'App/infra/http/velo-routes'
 import {
   serializeLeaderboard,
@@ -79,6 +81,7 @@ async function playerPayload(userId: number, board?: Repository.PlayerRow[]) {
 export async function registerRoutes(app: FastifyInstance) {
   app.get('/api', async () => ({ hello: 'world' }))
   await registerVeloRoutes(app, { requireAdmin, sendError: error })
+  await registerGalleryRoutes(app, galleryUseCases, { requireAdmin })
   app.post('/api/password/forgot', async (request, reply) => {
     try {
       await ensurePasswordResetSchema()
