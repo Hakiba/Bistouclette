@@ -345,6 +345,14 @@ export const Input = styled.input`
   ${controlStyles};
 `;
 
+export const Textarea = styled.textarea`
+  ${controlStyles};
+  min-height: 120px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+`;
+
 export const Select = styled.select`
   ${controlStyles};
 `;

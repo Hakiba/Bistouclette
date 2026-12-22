@@ -2,6 +2,8 @@ node_modules
 # build/ et public/ sont construits par la CI puis envoyés par rsync.
 build/
 public/
+# Photos et GPX envoyés depuis l’admin : ils ne vivent que sur le serveur.
+uploads/
 coverage
 .vscode
 .DS_STORE

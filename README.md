@@ -31,7 +31,7 @@ exportées.
 npm install
 cp backend/.env.example backend/.env   # renseigner MYSQL_*
 npm run dev:backend                    # API Fastify sur http://localhost:3333
-NEXT_PUBLIC_API_URL=http://localhost:3333 npm run dev
+NEXT_PUBLIC_API_URL=http://localhost:3333/api npm run dev
 ```
 
 Le front de développement appelle l'API sur le port 3333. L'origine
@@ -135,6 +135,25 @@ Le barème vit dans
 et est couvert par les tests unitaires. Le cas d'usage d'enregistrement passe
 par un port de persistance, ce qui permet de le tester sans serveur ni base de données.
 
+## Les éditions vélo
+
+La page `/velo` affiche l'édition publiée la plus récente ; les autres restent
+accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
+`/admin`, onglet « Vélo », sans build ni déploiement.
+
+- Une édition a une année (unique), un titre, un statut (brouillon ou publiée) et
+  une liste ordonnée de blocs prédéfinis. Enregistrer une édition publiée la
+  met en ligne immédiatement.
+- Le format des blocs est validé dans
+  [`backend/src/domain/velo/edition.ts`](./backend/src/domain/velo/edition.ts).
+  Pour ajouter un type de bloc, compléter aussi `lib/velo.ts`,
+  `components/velo/EditionView.tsx` et `components/velo/EditionEditor.tsx`.
+- Les photos sont réduites à 1920 px et converties en JPEG dans le navigateur.
+  Photos et GPX sont stockés dans `backend/uploads/` (ou `UPLOADS_DIR`), que le
+  déploiement ne touche pas. **Ce dossier n'est pas dans Git : il doit être
+  sauvegardé avec la base.** Retirer une photo d'une édition ne supprime pas le
+  fichier.
+
 ## API
 
 | Méthode | Route | Accès | Rôle |
@@ -149,6 +168,8 @@ par un port de persistance, ce qui permet de le tester sans serveur ni base de d
 | `GET` | `/api/five/me` | joueur | pronostics et statistiques |
 | `POST` | `/api/five/pronostics` | joueur | enregistre ou remplace un pronostic `{ matchId, scoreHome, scoreAway }` |
 | `DELETE` | `/api/five/pronostics/:id` | joueur | retire un pronostic (match encore ouvert) |
+| `GET` | `/api/velo` | public | dernière édition vélo publiée, ou celle de `?edition=2023` |
+| `GET` | `/api/velo/media/:name` | public | photo ou fichier GPX d'une édition |
 | `GET` | `/api/admin/overview` | admin | matchs, pronostics, classement et compteurs |
 | `GET` `POST` | `/api/admin/matches` | admin | liste / crée un match |
 | `PUT` `DELETE` | `/api/admin/matches/:id` | admin | met à jour / supprime |
@@ -157,6 +178,9 @@ par un port de persistance, ce qui permet de le tester sans serveur ni base de d
 | `POST` | `/api/admin/matches/:id/reopen` | admin | efface le résultat et rouvre les pronostics |
 | `GET` | `/api/admin/pronostics` | admin | pronostics, filtrables par match |
 | `GET` | `/api/admin/players` | admin | comptes et statistiques |
+| `GET` `POST` | `/api/admin/velo/editions` | admin | liste / crée une édition |
+| `GET` `PUT` `DELETE` | `/api/admin/velo/editions/:id` | admin | lit / met à jour / supprime |
+| `POST` | `/api/admin/velo/media` | admin | envoie une photo JPEG ou un GPX (10 Mo maximum) |
 
 L'authentification utilise un jeton opaque transmis dans l'en-tête
 `Authorization: Bearer votre-jeton`. Le jeton est renvoyé par
@@ -172,14 +196,15 @@ Les erreurs `/api/*` ont toujours la même forme :
 
 ## Schéma
 
-Les tables du Five sont créées et mises à niveau automatiquement au démarrage
-(`backend/src/drivers/five/five-schema.ts`), car le serveur de production ne peut pas
+Les tables du Five et des éditions vélo sont créées et mises à niveau automatiquement
+(`backend/src/drivers/five/five-schema.ts`, `backend/src/drivers/velo/edition-repository.ts`), car le serveur de production ne peut pas
 lancer les migrations.
 
 | Table | Contenu |
 | --- | --- |
 | `five_matches` | rencontres : `kickoff_at`, équipes, lieu, score, statut |
 | `five_pronostics` | un pronostic par `(user_id, match_id)` : score annoncé et points obtenus (`NULL` tant que le match n'est pas réglé) |
+| `velo_editions` | éditions vélo : année, titre, statut et blocs en JSON |
 | `password_reset_tokens` | jetons de réinitialisation hachés, à usage unique et valables une heure |
 
 ## Déploiement

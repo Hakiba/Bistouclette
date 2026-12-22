@@ -13,6 +13,8 @@ import * as Repository from 'App/drivers/five/five-repository'
 import * as Pronostics from 'App/drivers/five/pronostic-service'
 import { savePronostic } from 'App/infra/composition/five-use-cases'
 import { PronosticError } from 'App/domain/pronostics/pronostic-rules'
+import { VeloError } from 'App/domain/velo/edition'
+import { registerVeloRoutes } from 'App/infra/http/velo-routes'
 import {
   serializeLeaderboard,
   serializeMatch,
@@ -25,7 +27,7 @@ type RequestWithUser = FastifyRequest & { user?: AuthUser }
 const body = (request: FastifyRequest) => (request.body || {}) as Record<string, unknown>
 
 function error(reply: FastifyReply, cause: unknown) {
-  if (cause instanceof PronosticError)
+  if (cause instanceof PronosticError || cause instanceof VeloError)
     return reply.code(cause.status).send({ message: cause.message, code: cause.code })
   requestLog(cause)
   return reply.code(500).send({
@@ -76,6 +78,7 @@ async function playerPayload(userId: number, board?: Repository.PlayerRow[]) {
 
 export async function registerRoutes(app: FastifyInstance) {
   app.get('/api', async () => ({ hello: 'world' }))
+  await registerVeloRoutes(app, { requireAdmin, sendError: error })
   app.post('/api/password/forgot', async (request, reply) => {
     try {
       await ensurePasswordResetSchema()

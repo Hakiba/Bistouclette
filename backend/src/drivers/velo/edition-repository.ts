@@ -1,0 +1,120 @@
+import Database from 'App/drivers/mysql/mysql'
+import { VeloError, type EditionInput, type EditionStatus } from 'App/domain/velo/edition'
+import { EDITION_2023 } from 'App/domain/velo/edition-2023'
+
+export type Edition = EditionInput & { id: number; updatedAt: string }
+export type EditionSummary = Omit<Edition, 'blocks'>
+
+let ensured: Promise<void> | null = null
+
+async function rows(sql: string, bindings: unknown[] = []): Promise<any[]> {
+  const [found] = await Database.rawQuery(sql, bindings)
+  return found as any[]
+}
+
+/** Crée la table au premier usage et y reprend l'édition 2023, une seule fois. */
+export function ensureVeloSchema(): Promise<void> {
+  if (!ensured) {
+    ensured = (async () => {
+      const existing = await rows(
+        `SELECT TABLE_NAME AS name FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'velo_editions'`
+      )
+      // Table déjà là : on ne reprend rien, 2023 a pu être supprimée volontairement.
+      if (existing.length > 0) return
+
+      await Database.rawQuery(`
+        CREATE TABLE IF NOT EXISTS velo_editions (
+          id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          year INT NOT NULL,
+          title VARCHAR(255) NOT NULL,
+          status VARCHAR(16) NOT NULL DEFAULT 'draft',
+          blocks MEDIUMTEXT NOT NULL,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          UNIQUE KEY velo_editions_year_unique (year)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+      `)
+      // IGNORE : deux processus Passenger peuvent démarrer en même temps.
+      await Database.rawQuery(
+        'INSERT IGNORE INTO velo_editions (year, title, status, blocks) VALUES (?, ?, ?, ?)',
+        [
+          EDITION_2023.year,
+          EDITION_2023.title,
+          EDITION_2023.status,
+          JSON.stringify(EDITION_2023.blocks),
+        ]
+      )
+    })().catch((error) => {
+      ensured = null
+      throw error
+    })
+  }
+
+  return ensured
+}
+
+const summary = (row: any): EditionSummary => ({
+  id: Number(row.id),
+  year: Number(row.year),
+  title: row.title,
+  status: row.status as EditionStatus,
+  updatedAt: new Date(row.updated_at).toISOString(),
+})
+
+const full = (row: any): Edition => ({ ...summary(row), blocks: JSON.parse(row.blocks) })
+
+export async function listEditions(onlyPublished: boolean): Promise<EditionSummary[]> {
+  await ensureVeloSchema()
+  const found = await rows(
+    `SELECT id, year, title, status, updated_at FROM velo_editions
+     ${onlyPublished ? "WHERE status = 'published'" : ''} ORDER BY year DESC`
+  )
+  return found.map(summary)
+}
+
+export async function findEdition(id: number): Promise<Edition> {
+  await ensureVeloSchema()
+  const [row] = await rows('SELECT * FROM velo_editions WHERE id = ?', [id])
+  if (!row) throw new VeloError('EDITION_NOT_FOUND', 'Cette édition est introuvable.', 404)
+  return full(row)
+}
+
+function rethrowDuplicate(error: unknown, year: number): never {
+  if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+    throw new VeloError('YEAR_TAKEN', `Une édition ${year} existe déjà.`, 409)
+  }
+  throw error
+}
+
+export async function createEdition(input: EditionInput): Promise<Edition> {
+  await ensureVeloSchema()
+  try {
+    const [result] = await Database.rawQuery(
+      'INSERT INTO velo_editions (year, title, status, blocks) VALUES (?, ?, ?, ?)',
+      [input.year, input.title, input.status, JSON.stringify(input.blocks)]
+    )
+    return await findEdition(Number((result as any).insertId))
+  } catch (error) {
+    return rethrowDuplicate(error, input.year)
+  }
+}
+
+export async function updateEdition(id: number, input: EditionInput): Promise<Edition> {
+  await findEdition(id)
+  try {
+    await Database.rawQuery(
+      'UPDATE velo_editions SET year = ?, title = ?, status = ?, blocks = ? WHERE id = ?',
+      [input.year, input.title, input.status, JSON.stringify(input.blocks), id]
+    )
+  } catch (error) {
+    rethrowDuplicate(error, input.year)
+  }
+  return findEdition(id)
+}
+
+export async function deleteEdition(id: number): Promise<Edition> {
+  const edition = await findEdition(id)
+  await Database.rawQuery('DELETE FROM velo_editions WHERE id = ?', [id])
+  return edition
+}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SiteShell from "../components/SiteShell";
+import EditionEditor from "../components/velo/EditionEditor";
 import {
   Badge,
   Banner,
@@ -177,7 +178,7 @@ export default function AdminPage() {
   const [accessDenied, setAccessDenied] = useState(false);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [players, setPlayers] = useState<AdminPlayer[] | null>(null);
-  const [tab, setTab] = useState<"matches" | "pronostics" | "players">("matches");
+  const [tab, setTab] = useState<"matches" | "pronostics" | "players" | "velo">("matches");
 
   const [form, setForm] = useState<MatchFormState>(emptyForm);
   const [results, setResults] = useState<Record<string, { home: string; away: string }>>({});
@@ -420,8 +421,8 @@ export default function AdminPage() {
               <h2>Accès réservé aux administrateurs</h2>
             </PanelHeader>
             <p style={{ marginTop: 0, color: theme.inkSoft }}>
-              Connecte-toi avec un compte dont le rôle est « admin » pour gérer les matchs, les
-              résultats et les pronostics du foot.
+              Connecte-toi avec un compte dont le rôle est « admin » pour gérer le foot et
+              les éditions vélo.
             </p>
             <ButtonRow $stackOnMobile>
               <Button as={Link} href='/signin'>
@@ -444,8 +445,8 @@ export default function AdminPage() {
       <Section>
         <Panel>
           <PanelHeader>
-            <h1 style={{ margin: 0, fontSize: "clamp(1.8rem, 4vw, 2.6rem)" }}>Administration foot</h1>
-            <span>Matchs, résultats et pronostics</span>
+            <h1 style={{ margin: 0, fontSize: "clamp(1.8rem, 4vw, 2.6rem)" }}>Administration</h1>
+            <span>Foot et éditions vélo</span>
           </PanelHeader>
 
           {stats && (
@@ -498,8 +499,16 @@ export default function AdminPage() {
           <Tab role='tab' aria-selected={tab === "players"} $active={tab === "players"} onClick={() => setTab("players")}>
             Joueurs
           </Tab>
+          <Tab role='tab' aria-selected={tab === "velo"} $active={tab === "velo"} onClick={() => setTab("velo")}>
+            Vélo
+          </Tab>
         </TabBar>
       </Section>
+
+      {/* Masqué plutôt que démonté : changer d'onglet ne perd pas la saisie. */}
+      <div hidden={tab !== "velo"}>
+        <EditionEditor />
+      </div>
 
       {tab === "matches" && (
         <>
@@ -911,7 +920,7 @@ export default function AdminPage() {
         </Section>
       )}
 
-      {overview && overview.leaderboard.length > 0 && (
+      {tab !== "velo" && overview && overview.leaderboard.length > 0 && (
         <Section>
           <Panel>
             <PanelHeader>
