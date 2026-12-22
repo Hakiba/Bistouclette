@@ -1,5 +1,5 @@
 import styled, { css } from "styled-components";
-import { color, desktop, font, layout, pitchBackground, space } from "./tokens";
+import { color, desktop, font, layout, layoutSteps, pitchBackground, space } from "./tokens";
 
 /** Racine d'une page : tous les composants s'adaptent à sa largeur (voir `desktop`). */
 export const PageContainer = styled.div`
@@ -8,6 +8,11 @@ export const PageContainer = styled.div`
   background: ${color.surface};
   color: ${color.ink};
   font: 400 17px/1.55 ${font.body};
+
+  > * {
+    --layout-max: 1152px;
+    ${layoutSteps("@container page")};
+  }
 `;
 
 /** Contenu aligné sur la grille. */

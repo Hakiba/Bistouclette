@@ -1,8 +1,13 @@
 import { createGlobalStyle } from "styled-components";
-import { color, font } from "./tokens";
+import { color, font, layoutSteps } from "./tokens";
 
 /** Base du site : police, couleurs et contour de focus. */
 export const GlobalStyle = createGlobalStyle`
+  /* Pour l'en-tête et le pied de page, hors de la page. */
+  :root {
+    ${layoutSteps("@media")};
+  }
+
   /* « html body » : passe devant le fond dégradé que l'administration garde encore. */
   html body {
     background: ${color.surface};

@@ -46,6 +46,8 @@ Les pages assemblent des composants, elles ne portent pas de style :
   nouvel élément commun s'ajoute dans `components/ds/`, pas dans une page.
 - Le style est écrit pour le téléphone, puis élargi avec `desktop` (à partir de
   761 px de large). Ce qui se touche fait au moins 44 px de haut.
+- `wide` ajoute le grand écran (à partir de 1500 px) : un cadre plus large y est aussi
+  plus haut, pour ne pas rogner les photos.
 - Une page qui lit son adresse passe par `lib/useQuery.ts` : le HTML exporté
   ne connaît pas les paramètres.
 - Le nom du club, le lien HelloAsso et l'adresse de contact sont dans

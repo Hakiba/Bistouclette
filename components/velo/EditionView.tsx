@@ -16,6 +16,8 @@ import {
   Title2,
   Title3,
   desktop,
+  layout,
+  wide,
   type Stat,
 } from "../ds";
 import { PhotoGrid, ZoomPhoto } from "../gallery/PhotoGrid";
@@ -76,6 +78,14 @@ const HeroPhoto = styled.div`
   ${desktop} {
     height: 520px;
     clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%);
+  }
+
+  /* Alignée sur le contenu : sur toute la largeur, il n'en resterait qu'une bande. */
+  ${wide} {
+    height: auto;
+    max-width: ${layout.max};
+    margin-inline: auto;
+    aspect-ratio: 16 / 9;
   }
 `;
 

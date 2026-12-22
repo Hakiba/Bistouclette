@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import styled from "styled-components";
 import { errorMessage } from "../../lib/api";
-import { Button, Message, Row, TeamPhoto, Title1, desktop, layout } from "../ds";
+import { Button, Message, Row, TeamPhoto, Title1, desktop, layout, wide } from "../ds";
 import { SiteLayout } from "./SiteLayout";
 
 const Frame = styled.div`
@@ -36,6 +36,12 @@ const Frame = styled.div`
 
     form {
       padding-block: 40px 56px;
+    }
+  }
+
+  ${wide} {
+    .photo {
+      height: min(45cqw, 860px);
     }
   }
 `;

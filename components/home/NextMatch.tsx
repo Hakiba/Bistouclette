@@ -1,7 +1,7 @@
 import Link from "next/link";
 import styled from "styled-components";
 import { countdownLabel, formatLongKickoff, matchTitle, type Match } from "../../lib/five";
-import { Button, Container, Lead, Row, Tag, Title2, color, desktop } from "../ds";
+import { Button, Container, Lead, Row, Tag, Title2, color, desktop, wide } from "../ds";
 import { MysteryShirts } from "../foot/MysteryShirts";
 
 const Frame = styled.section`
@@ -33,6 +33,12 @@ const Frame = styled.section`
 
   ${Button} {
     flex: 1 1 100%;
+  }
+
+  ${wide} {
+    && {
+      --slope: 100px;
+    }
   }
 
   ${desktop} {
