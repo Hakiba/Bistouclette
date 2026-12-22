@@ -231,6 +231,13 @@ export const Button = styled.button<{ $variant?: ButtonVariant; $block?: boolean
   }
 `;
 
+/** Bouton carré pour une action courte (flèche, croix) ; toujours avec un `aria-label`. */
+export const IconButton = styled(Button).attrs({ $small: true })`
+  flex-shrink: 0;
+  width: 38px;
+  padding: 0;
+`;
+
 export const ButtonRow = styled.div<{ $stackOnMobile?: boolean }>`
   display: flex;
   flex-wrap: wrap;

@@ -66,6 +66,15 @@ export class VeloError extends Error {
 const IMAGE_SOURCE = /^(?:\/api\/velo\/media\/[0-9a-f]{40}\.jpg|\/dos\.png|\/trace\.png)$/
 const GPX_SOURCE = /^(?:\/api\/velo\/media\/[0-9a-f]{40}\.gpx|\/BISTOUCLETTE_2023\.gpx)$/
 
+/** Adresse de la première photo de l'édition, dans l'ordre de la page. */
+export function firstImage(blocks: EditionBlock[]): string | null {
+  for (const item of blocks) {
+    if ('image' in item && item.image) return item.image.src
+    if (item.type === 'gallery' && item.images.length > 0) return item.images[0].src
+  }
+  return null
+}
+
 /** Noms des fichiers envoyés par l'admin et utilisés par ces blocs. */
 export function mediaNames(blocks: EditionBlock[]): string[] {
   const found = JSON.stringify(blocks).matchAll(/\/api\/velo\/media\/([0-9a-f]{40}\.(?:jpg|gpx))/g)

@@ -248,6 +248,11 @@ export function isUpcoming(match: Match): boolean {
   return match.status === "scheduled" || match.status === "live";
 }
 
+/** Coup d'envoi passé sans résultat : c'est à l'admin de jouer. */
+export function needsResult(match: Match, now: Date = new Date()): boolean {
+  return isUpcoming(match) && new Date(match.kickoffAt).getTime() <= now.getTime();
+}
+
 export function sortByKickoff(matches: Match[], direction: "asc" | "desc" = "asc"): Match[] {
   const factor = direction === "asc" ? 1 : -1;
 

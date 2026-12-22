@@ -215,8 +215,8 @@ const LogoutButton = styled.button`
   cursor: pointer;
 `;
 
-const Main = styled.main`
-  max-width: 1180px;
+const Main = styled.main<{ $wide: boolean }>`
+  max-width: ${({ $wide }) => ($wide ? "1560px" : "1180px")};
   margin: 0 auto;
   min-width: 0;
   padding: 12px ${gutter} 56px;
@@ -259,10 +259,12 @@ type UserSession = {
 
 interface SiteShellProps {
   currentPath: string;
+  /** Pleine largeur, pour les écrans d'édition à deux colonnes. */
+  wide?: boolean;
   children: ReactNode;
 }
 
-export default function SiteShell({ currentPath, children }: SiteShellProps) {
+export default function SiteShell({ currentPath, wide = false, children }: SiteShellProps) {
   const [user, setUser] = useState<UserSession | null>(null);
 
   useEffect(() => {
@@ -321,7 +323,7 @@ export default function SiteShell({ currentPath, children }: SiteShellProps) {
         </Nav>
       </Header>
 
-      <Main>{children}</Main>
+      <Main $wide={wide}>{children}</Main>
 
       <Footer>
         <FooterInner>

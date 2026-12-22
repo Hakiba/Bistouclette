@@ -1,5 +1,6 @@
 import Database from 'App/drivers/mysql/mysql'
 import {
+  firstImage,
   mediaNames,
   VeloError,
   type EditionInput,
@@ -9,7 +10,8 @@ import { removeMedia } from 'App/drivers/velo/media-storage'
 import { EDITION_2023 } from 'App/domain/velo/edition-2023'
 
 export type Edition = EditionInput & { id: number; updatedAt: string }
-export type EditionSummary = Omit<Edition, 'blocks'>
+/** `cover` : première photo de l'édition, pour la reconnaître dans la liste. */
+export type EditionSummary = Omit<Edition, 'blocks'> & { cover: string | null }
 
 let ensured: Promise<void> | null = null
 
@@ -60,7 +62,7 @@ export function ensureVeloSchema(): Promise<void> {
   return ensured
 }
 
-const summary = (row: any): EditionSummary => ({
+const base = (row: any): Omit<Edition, 'blocks'> => ({
   id: Number(row.id),
   year: Number(row.year),
   title: row.title,
@@ -68,12 +70,17 @@ const summary = (row: any): EditionSummary => ({
   updatedAt: new Date(row.updated_at).toISOString(),
 })
 
-const full = (row: any): Edition => ({ ...summary(row), blocks: JSON.parse(row.blocks) })
+const full = (row: any): Edition => ({ ...base(row), blocks: JSON.parse(row.blocks) })
+
+const summary = (row: any): EditionSummary => ({
+  ...base(row),
+  cover: firstImage(JSON.parse(row.blocks)),
+})
 
 export async function listEditions(onlyPublished: boolean): Promise<EditionSummary[]> {
   await ensureVeloSchema()
   const found = await rows(
-    `SELECT id, year, title, status, updated_at FROM velo_editions
+    `SELECT id, year, title, status, updated_at, blocks FROM velo_editions
      ${onlyPublished ? "WHERE status = 'published'" : ''} ORDER BY year DESC`
   )
   return found.map(summary)

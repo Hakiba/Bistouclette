@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import styled from "styled-components";
-import { EditionBlock, EditionImage, STAT_ICONS, mediaUrl } from "../../lib/velo";
+import { EditionBlock, EditionImage, STAT_ICONS, isBlockEmpty, mediaUrl } from "../../lib/velo";
 import Lightbox from "../Lightbox";
 import { bp, fluidColumns, shrinkable, theme } from "../ui";
 
@@ -353,7 +353,12 @@ function ZoomablePhotos({ images, height }: { images: EditionImage[]; height?: n
   );
 }
 
-function Block({ block }: { block: EditionBlock }) {
+/** Un bloc tel qu'affiché sur la page publique. */
+export function BlockView({ block }: { block: EditionBlock }) {
+  if (isBlockEmpty(block)) {
+    return null;
+  }
+
   switch (block.type) {
     case "hero":
       return (
@@ -373,7 +378,7 @@ function Block({ block }: { block: EditionBlock }) {
     case "stats": {
       const items = block.items.filter((item) => item.value);
 
-      return items.length === 0 ? null : (
+      return (
         <Stats>
           {items.map((item, index) => (
             <StatCard key={index}>
@@ -388,7 +393,7 @@ function Block({ block }: { block: EditionBlock }) {
     }
 
     case "text":
-      return !block.title && !block.text ? null : (
+      return (
         <Section>
           {block.title && <SectionTitle>{block.title}</SectionTitle>}
           {block.text && (
@@ -400,7 +405,7 @@ function Block({ block }: { block: EditionBlock }) {
       );
 
     case "media":
-      return !block.image && !block.title && !block.text ? null : (
+      return (
         <Section>
           <TraceCard>
             <MediaRow $side={block.side} $single={!block.image || (!block.title && !block.text)}>
@@ -417,7 +422,7 @@ function Block({ block }: { block: EditionBlock }) {
       );
 
     case "gallery":
-      return block.images.length === 0 ? null : (
+      return (
         <Section>
           {block.title && <SectionTitle>{block.title}</SectionTitle>}
           <Gallery $single={block.images.length === 1}>
@@ -429,7 +434,7 @@ function Block({ block }: { block: EditionBlock }) {
     case "cards": {
       const items = block.items.filter((item) => item.title || item.text);
 
-      return items.length === 0 ? null : (
+      return (
         <Section>
           {block.title && <SectionTitle>{block.title}</SectionTitle>}
           <HighlightGrid>
@@ -445,7 +450,7 @@ function Block({ block }: { block: EditionBlock }) {
     }
 
     case "route":
-      return !block.image && !block.gpx ? null : (
+      return (
         <Section>
           {block.title && <SectionTitle>{block.title}</SectionTitle>}
           <TraceCard>
@@ -469,7 +474,7 @@ export default function EditionView({ blocks }: { blocks: EditionBlock[] }) {
   return (
     <>
       {blocks.map((block) => (
-        <Block key={block.id} block={block} />
+        <BlockView key={block.id} block={block} />
       ))}
     </>
   );

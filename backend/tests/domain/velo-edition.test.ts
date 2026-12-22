@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mediaNames, parseEdition } from '../../src/domain/velo/edition'
+import { firstImage, mediaNames, parseEdition } from '../../src/domain/velo/edition'
 import { EDITION_2023 } from '../../src/domain/velo/edition-2023'
 
 const edition = (blocks: unknown[], status = 'draft') => ({
@@ -54,4 +54,10 @@ test('seuls les fichiers envoyés sont candidats à la suppression', () => {
     ])
   )
   assert.deepEqual(mediaNames(blocks), [name])
+})
+
+test('la couverture est la première photo dans l’ordre de la page', () => {
+  assert.equal(firstImage(EDITION_2023.blocks), '/dos.png')
+  assert.equal(firstImage([...EDITION_2023.blocks].reverse()), '/trace.png')
+  assert.equal(firstImage([]), null)
 })

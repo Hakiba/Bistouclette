@@ -1,504 +1,360 @@
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { errorMessage } from "../../lib/api";
 import {
+  BLOCK_HELP,
   BLOCK_LABEL,
   BlockType,
   EditionBlock,
   EditionDraft,
-  EditionImage,
-  EditionSummary,
-  STAT_ICONS,
-  StatIcon,
+  blockSummary,
   createBlock,
-  createDraft,
-  mediaUrl,
-  uploadGpx,
-  uploadPhoto,
   veloApi,
 } from "../../lib/velo";
+import { insertAt, moveItem, removeAt } from "../../utils/list";
 import ConfirmDialog from "../ConfirmDialog";
 import {
   Badge,
   Banner,
   Button,
   ButtonRow,
-  EmptyState,
   Field,
+  IconButton,
   Input,
   Panel,
-  PanelHeader,
-  Section,
-  Select,
   Spinner,
-  Textarea,
+  Tab,
+  TabBar,
   bp,
+  shrinkable,
   theme,
 } from "../ui";
-import EditionView from "./EditionView";
+import BlockFields, { Upload } from "./BlockFields";
+import BlockIcon from "./BlockIcon";
+import EditionPreview from "./EditionPreview";
 
 /*
 |--------------------------------------------------------------------------
-| Éditeur des éditions vélo
+| Éditeur d'une édition vélo
 |--------------------------------------------------------------------------
 |
-| Une édition est une liste de blocs prédéfinis, à remplir et à réordonner.
-| L'aperçu utilise le même rendu que la page publique.
+| À gauche la liste des blocs, un seul ouvert à la fois ; à droite la page en
+| direct. Cliquer un bloc dans l'aperçu l'ouvre à gauche.
 |
 */
 
-const Stack = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-`;
-
-const Card = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  padding: 16px;
-  border-radius: 18px;
-  background: ${theme.surfaceSoft};
-  border: 1px solid ${theme.border};
-`;
-
-const Row = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-`;
-
-const Columns = styled.div<{ $template?: string }>`
-  display: grid;
-  grid-template-columns: ${({ $template = "repeat(2, minmax(0, 1fr))" }) => $template};
-  align-items: end;
-  gap: 12px;
-
-  @media (max-width: ${bp.sm}) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`;
-
-const Thumbnail = styled.img`
-  display: block;
-  width: 160px;
-  max-width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 12px;
-`;
-
-/* C'est la section qui colle : un panneau collant resterait borné à elle. */
-const SaveBar = styled(Section)`
+const TopBar = styled(Panel)`
   position: sticky;
-  bottom: 12px;
-  z-index: 5;
+  top: 10px;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.96);
 
-  > div {
-    background: ${theme.surfaceStrong};
-  }
-
-  /* Sur mobile la barre couvrirait la moitié de l'écran. */
+  /* Sur mobile elle couvrirait un quart de l'écran. */
   @media (max-width: ${bp.sm}) {
     position: static;
   }
 `;
 
-type Feedback = { tone: "success" | "danger"; message: string } | null;
-type Confirmation = { kind: "leave" } | { kind: "restore" } | { kind: "delete"; edition: EditionSummary } | null;
+const TopRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+`;
 
-function move<T>(items: T[], index: number, offset: number): T[] {
-  const next = items.slice();
-  const [item] = next.splice(index, 1);
-  next.splice(index + offset, 0, item);
-  return next;
-}
+const Identity = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
 
-const replaceAt = <T,>(items: T[], index: number, value: T) =>
-  items.map((item, position) => (position === index ? value : item));
-
-const removeAt = <T,>(items: T[], index: number) => items.filter((_, position) => position !== index);
-
-/** Boutons monter / descendre / retirer, communs aux blocs et à leurs éléments. */
-function OrderButtons({
-  label,
-  index,
-  count,
-  onMove,
-  onRemove,
-}: {
-  label: string;
-  index: number;
-  count: number;
-  onMove: (offset: number) => void;
-  onRemove: () => void;
-}) {
-  return (
-    <ButtonRow>
-      <Button type='button' $small $variant='secondary' disabled={index === 0} aria-label={`Monter ${label}`} onClick={() => onMove(-1)}>
-        ↑
-      </Button>
-      <Button type='button' $small $variant='secondary' disabled={index === count - 1} aria-label={`Descendre ${label}`} onClick={() => onMove(1)}>
-        ↓
-      </Button>
-      <Button type='button' $small $variant='danger' aria-label={`Retirer ${label}`} onClick={onRemove}>
-        Retirer
-      </Button>
-    </ButtonRow>
-  );
-}
-
-/** Envoi de fichiers suivi par l'éditeur : l'enregistrement attend la fin. */
-type Upload = (...tasks: (() => Promise<void>)[]) => Promise<void>;
-
-function FileField({
-  label,
-  accept,
-  multiple = false,
-  onFiles,
-}: {
-  label: string;
-  accept: string;
-  multiple?: boolean;
-  onFiles: (files: File[]) => void;
-}) {
-  return (
-    <Field>
-      {label}
-      <Input
-        type='file'
-        accept={accept}
-        multiple={multiple}
-        onChange={(event) => {
-          const files = Array.from(event.target.files ?? []);
-          // Permet de choisir à nouveau le même fichier après une erreur.
-          event.target.value = "";
-          if (files.length > 0) {
-            onFiles(files);
-          }
-        }}
-      />
-    </Field>
-  );
-}
-
-function AltField({ image, onChange }: { image: EditionImage; onChange: (image: EditionImage) => void }) {
-  return (
-    <Field>
-      Description de la photo
-      <Input
-        value={image.alt}
-        maxLength={160}
-        placeholder='Ex. Le groupe au sommet du col'
-        onChange={(event) => onChange({ ...image, alt: event.target.value })}
-      />
-    </Field>
-  );
-}
-
-type Change = (update: (block: EditionBlock) => EditionBlock) => void;
-
-function BlockFields({ block, change, upload }: { block: EditionBlock; change: Change; upload: Upload }) {
-  // Les envois finissent plus tard : on repart toujours de l'état courant du
-  // bloc, jamais de celui capturé au moment du clic.
-  const patch = (values: object) => change((current) => ({ ...current, ...values }) as EditionBlock);
-
-  const titleField = "title" in block && (
-    <Field>
-      Titre
-      <Input value={block.title} maxLength={160} onChange={(event) => patch({ title: event.target.value })} />
-    </Field>
-  );
-
-  const textField = "text" in block && (
-    <Field>
-      Texte
-      <Textarea value={block.text} maxLength={10000} onChange={(event) => patch({ text: event.target.value })} />
-    </Field>
-  );
-
-  const imageField = "image" in block && (
-    <>
-      {block.image && (
-        <>
-          <Row>
-            <Thumbnail src={mediaUrl(block.image.src)} alt={block.image.alt} />
-            <Button type='button' $small $variant='danger' onClick={() => patch({ image: null })}>
-              Retirer la photo
-            </Button>
-          </Row>
-          <AltField image={block.image} onChange={(image) => patch({ image })} />
-        </>
-      )}
-      <FileField
-        label={block.image ? "Remplacer la photo" : "Photo"}
-        accept='image/*'
-        onFiles={([file]) =>
-          upload(async () => {
-            const image = await uploadPhoto(file);
-            patch({ image });
-          })
-        }
-      />
-    </>
-  );
-
-  switch (block.type) {
-    case "hero":
-    case "text":
-      return (
-        <>
-          {titleField}
-          {textField}
-          {imageField}
-        </>
-      );
-
-    case "media":
-      return (
-        <>
-          {titleField}
-          {textField}
-          {imageField}
-          <Field>
-            Position de la photo
-            <Select value={block.side} onChange={(event) => patch({ side: event.target.value })}>
-              <option value='left'>À gauche du texte</option>
-              <option value='right'>À droite du texte</option>
-            </Select>
-          </Field>
-        </>
-      );
-
-    case "gallery":
-      return (
-        <>
-          {titleField}
-          {block.images.map((image, index) => (
-            <Card key={`${image.src}-${index}`}>
-              <Row>
-                <Thumbnail src={mediaUrl(image.src)} alt={image.alt} />
-                <OrderButtons
-                  label={`la photo ${index + 1}`}
-                  index={index}
-                  count={block.images.length}
-                  onMove={(offset) => patch({ images: move(block.images, index, offset) })}
-                  onRemove={() => patch({ images: removeAt(block.images, index) })}
-                />
-              </Row>
-              <AltField image={image} onChange={(next) => patch({ images: replaceAt(block.images, index, next) })} />
-            </Card>
-          ))}
-          <FileField
-            label='Ajouter des photos'
-            accept='image/*'
-            multiple
-            onFiles={(files) =>
-              upload(
-                ...files.map((file) => async () => {
-                  const image = await uploadPhoto(file);
-                  change((current) =>
-                    current.type === "gallery" ? { ...current, images: current.images.concat(image) } : current,
-                  );
-                }),
-              )
-            }
-          />
-        </>
-      );
-
-    case "stats":
-      return (
-        <>
-          {block.items.map((item, index) => (
-            <Columns key={index} $template='minmax(0, 1fr) minmax(0, 1fr) auto'>
-              <Field>
-                Icône
-                <Select
-                  value={item.icon}
-                  onChange={(event) =>
-                    patch({ items: replaceAt(block.items, index, { ...item, icon: event.target.value as StatIcon }) })
-                  }
-                >
-                  {(Object.keys(STAT_ICONS) as StatIcon[]).map((icon) => (
-                    <option key={icon} value={icon}>
-                      {STAT_ICONS[icon].label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field>
-                Valeur
-                <Input
-                  value={item.value}
-                  maxLength={160}
-                  placeholder='Ex. 358 km'
-                  onChange={(event) =>
-                    patch({ items: replaceAt(block.items, index, { ...item, value: event.target.value }) })
-                  }
-                />
-              </Field>
-              <OrderButtons
-                label={`le chiffre ${index + 1}`}
-                index={index}
-                count={block.items.length}
-                onMove={(offset) => patch({ items: move(block.items, index, offset) })}
-                onRemove={() => patch({ items: removeAt(block.items, index) })}
-              />
-            </Columns>
-          ))}
-          <ButtonRow>
-            <Button
-              type='button'
-              $small
-              $variant='secondary'
-              onClick={() => patch({ items: block.items.concat({ icon: "distance", value: "" }) })}
-            >
-              Ajouter un chiffre
-            </Button>
-          </ButtonRow>
-        </>
-      );
-
-    case "cards":
-      return (
-        <>
-          {titleField}
-          {block.items.map((item, index) => (
-            <Card key={index}>
-              <Row>
-                <strong>Carte {index + 1}</strong>
-                <OrderButtons
-                  label={`la carte ${index + 1}`}
-                  index={index}
-                  count={block.items.length}
-                  onMove={(offset) => patch({ items: move(block.items, index, offset) })}
-                  onRemove={() => patch({ items: removeAt(block.items, index) })}
-                />
-              </Row>
-              <Field>
-                Titre de la carte
-                <Input
-                  value={item.title}
-                  maxLength={160}
-                  onChange={(event) =>
-                    patch({ items: replaceAt(block.items, index, { ...item, title: event.target.value }) })
-                  }
-                />
-              </Field>
-              <Field>
-                Texte de la carte
-                <Textarea
-                  value={item.text}
-                  maxLength={10000}
-                  onChange={(event) =>
-                    patch({ items: replaceAt(block.items, index, { ...item, text: event.target.value }) })
-                  }
-                />
-              </Field>
-            </Card>
-          ))}
-          <ButtonRow>
-            <Button
-              type='button'
-              $small
-              $variant='secondary'
-              onClick={() => patch({ items: block.items.concat({ title: "", text: "" }) })}
-            >
-              Ajouter une carte
-            </Button>
-          </ButtonRow>
-        </>
-      );
-
-    case "route":
-      return (
-        <>
-          {titleField}
-          {imageField}
-          {block.gpx && (
-            <Row>
-              <span>Fichier actuel : {block.gpx.name}</span>
-              <Button type='button' $small $variant='danger' onClick={() => patch({ gpx: null })}>
-                Retirer le GPX
-              </Button>
-            </Row>
-          )}
-          <FileField
-            label={block.gpx ? "Remplacer le fichier GPX" : "Fichier GPX"}
-            accept='.gpx'
-            onFiles={([file]) =>
-              upload(async () => {
-                const gpx = await uploadGpx(file);
-                patch({ gpx });
-              })
-            }
-          />
-        </>
-      );
+  h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    ${shrinkable};
   }
+
+  small {
+    color: ${theme.inkSoft};
+    font-weight: 600;
+  }
+`;
+
+const MobileTabs = styled.div`
+  display: none;
+  margin-top: 14px;
+
+  @media (max-width: ${bp.lg}) {
+    display: block;
+  }
+`;
+
+const Columns = styled.div<{ $view: "edit" | "preview" }>`
+  display: grid;
+  grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 18px;
+
+  /* Une seule colonne : on bascule entre l'édition et l'aperçu. */
+  @media (max-width: ${bp.lg}) {
+    grid-template-columns: minmax(0, 1fr);
+
+    > :nth-child(${({ $view }) => ($view === "edit" ? 2 : 1)}) {
+      display: none;
+    }
+  }
+`;
+
+const Stack = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+`;
+
+const PreviewPane = styled.section`
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+  border-radius: 20px;
+  border: 1px solid ${theme.border};
+  background: rgba(255, 255, 255, 0.25);
+
+  @media (max-width: ${bp.lg}) {
+    position: static;
+    max-height: none;
+  }
+`;
+
+const BlockCard = styled.article<{ $open: boolean; $drop: "before" | "after" | null }>`
+  border: 1px solid ${({ $open }) => ($open ? theme.primary : theme.border)};
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  color: ${theme.ink};
+  box-shadow: ${({ $drop }) =>
+    $drop ? `0 ${$drop === "before" ? -5 : 5}px 0 -1px ${theme.primary}` : "none"};
+  /* La barre du haut est collante : le bloc ouvert ne doit pas passer dessous. */
+  scroll-margin-top: 110px;
+
+  @media (max-width: ${bp.sm}) {
+    scroll-margin-top: 12px;
+  }
+`;
+
+const BlockHead = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+`;
+
+const Handle = styled.span`
+  padding: 8px 6px;
+  color: ${theme.inkFaint};
+  cursor: grab;
+  user-select: none;
+
+  /* Le glisser-déposer natif n'existe pas au doigt : les flèches prennent le relais. */
+  @media (pointer: coarse) {
+    display: none;
+  }
+`;
+
+const Toggle = styled.button`
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: ${theme.primary};
+  text-align: left;
+  cursor: pointer;
+
+  > span {
+    min-width: 0;
+  }
+
+  strong,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: ${theme.ink};
+  }
+
+  small {
+    color: ${theme.inkSoft};
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(45, 91, 217, 0.45);
+  }
+`;
+
+const BlockBody = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 6px 16px 16px;
+`;
+
+const Palette = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+`;
+
+const PaletteButton = styled.button`
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid ${theme.border};
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  color: ${theme.primary};
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    color: ${theme.ink};
+  }
+
+  small {
+    color: ${theme.inkSoft};
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: ${theme.primary};
+    outline: none;
+  }
+`;
+
+type Feedback = { tone: "success" | "danger"; message: string } | null;
+type Confirmation = "leave" | "unpublish" | null;
+
+const CONFIRM = {
+  leave: {
+    title: "Quitter sans enregistrer ?",
+    message: "Les modifications non enregistrées seront perdues.",
+    label: "Quitter",
+  },
+  unpublish: {
+    title: "Retirer cette édition du site ?",
+    message: "Elle repassera en brouillon et les visiteurs ne la verront plus. Tu pourras la republier.",
+    label: "Retirer du site",
+  },
+};
+
+interface EditionEditorProps {
+  initial: EditionDraft;
+  onClose: () => void;
 }
 
-export default function EditionEditor() {
-  const [editions, setEditions] = useState<EditionSummary[] | null>(null);
-  const [draft, setDraft] = useState<EditionDraft | null>(null);
+export default function EditionEditor({ initial, onClose }: EditionEditorProps) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(initial);
   const [dirty, setDirty] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(initial.id === null ? initial.blocks[0]?.id ?? null : null);
+  const [view, setView] = useState<"edit" | "preview">("edit");
   const [busy, setBusy] = useState(false);
   const [uploads, setUploads] = useState({ done: 0, total: 0 });
-  const [newBlock, setNewBlock] = useState<BlockType>("text");
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [removed, setRemoved] = useState<{ block: EditionBlock; index: number } | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; side: "before" | "after" } | null>(null);
+  const cards = useRef<Record<string, HTMLElement | null>>({});
 
-  const load = useCallback(async () => {
-    try {
-      setEditions((await veloApi.list()).editions);
-    } catch (error) {
-      setEditions((current) => current ?? []);
-      setFeedback({ tone: "danger", message: errorMessage(error) });
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const published = draft.status === "published";
+  const locked = busy || uploads.total > 0;
 
   useEffect(() => {
     if (!dirty) {
       return;
     }
 
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    const warnUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    // Navigation interne : Next n'offre pas d'annulation, lever une erreur est l'usage.
+    const warnRoute = () => {
+      if (!window.confirm("Quitter sans enregistrer ? Les modifications seront perdues.")) {
+        router.events.emit("routeChangeError");
+        throw new Error("Navigation annulée : modifications non enregistrées.");
+      }
+    };
+
+    window.addEventListener("beforeunload", warnUnload);
+    router.events.on("routeChangeStart", warnRoute);
+    return () => {
+      window.removeEventListener("beforeunload", warnUnload);
+      router.events.off("routeChangeStart", warnRoute);
+    };
+  }, [dirty, router.events]);
 
   const edit = (update: (current: EditionDraft) => EditionDraft) => {
-    setDraft((current) => current && update(current));
+    setDraft(update);
     setDirty(true);
-  };
-
-  const open = (next: EditionDraft | null) => {
-    setDraft(next);
-    setDirty(false);
-    setPreview(false);
-    setConfirmation(null);
-  };
-
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
     setFeedback(null);
+  };
 
-    try {
-      await action();
-    } catch (error) {
-      setFeedback({ tone: "danger", message: errorMessage(error) });
-    } finally {
-      setBusy(false);
+  const editBlocks = (update: (blocks: EditionBlock[]) => EditionBlock[]) =>
+    edit((current) => ({ ...current, blocks: update(current.blocks) }));
+
+  /** Ouvre un bloc et l'amène à l'écran, une fois rendu. */
+  const reveal = (id: string) => {
+    setOpenId(id);
+    setView("edit");
+    setTimeout(() => cards.current[id]?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
+  const addBlock = (type: BlockType) => {
+    const block = createBlock(type);
+    editBlocks((blocks) => blocks.concat(block));
+    setRemoved(null);
+    reveal(block.id);
+  };
+
+  const removeBlock = (index: number) => {
+    setRemoved({ block: draft.blocks[index], index });
+    editBlocks((blocks) => removeAt(blocks, index));
+  };
+
+  const undoRemove = () => {
+    if (removed) {
+      editBlocks((blocks) => insertAt(blocks, removed.index, removed.block));
+      setRemoved(null);
     }
+  };
+
+  const drop = () => {
+    const dragged = draft.blocks.find((block) => block.id === draggedId);
+
+    if (!dragged || !dropTarget || dropTarget.id === draggedId) {
+      return;
+    }
+
+    editBlocks((blocks) => {
+      const others = blocks.filter((block) => block.id !== dragged.id);
+      const target = others.findIndex((block) => block.id === dropTarget.id);
+      return insertAt(others, dropTarget.side === "before" ? target : target + 1, dragged);
+    });
   };
 
   const upload: Upload = async (...tasks) => {
@@ -524,299 +380,263 @@ export default function EditionEditor() {
     }
   };
 
-  const save = (status: EditionDraft["status"]) =>
-    run(async () => {
-      if (!draft) {
-        return;
-      }
+  const save = async (status: EditionDraft["status"]) => {
+    setBusy(true);
+    setFeedback(null);
 
-      const { message, edition } = await veloApi.save({ ...draft, status });
+    try {
+      const { edition } = await veloApi.save({ ...draft, status });
       setDraft(edition);
       setDirty(false);
-      setFeedback({ tone: "success", message });
-      await load();
-    });
-
-  const remove = (edition: EditionSummary) =>
-    run(async () => {
-      try {
-        const { message } = await veloApi.remove(edition.id);
-        setFeedback({ tone: "success", message });
-        await load();
-      } finally {
-        setConfirmation(null);
-      }
-    });
-
-  const restore = () =>
-    run(async () => {
-      try {
-        const { message } = await veloApi.restore2023();
-        setFeedback({ tone: "success", message });
-        await load();
-      } finally {
-        setConfirmation(null);
-      }
-    });
-
-  const confirmCopy = {
-    leave: {
-      title: "Quitter sans enregistrer ?",
-      message: "Les modifications non enregistrées seront perdues.",
-      label: "Quitter",
-      action: () => open(null),
-    },
-    restore: {
-      title: "Rétablir l’édition 2023 d’origine ?",
-      message: "La page d’origine sera remise en ligne. Les modifications faites depuis sur l’édition 2023 seront perdues.",
-      label: "Rétablir",
-      action: restore,
-    },
-    delete: {
-      title: "Supprimer cette édition ?",
-      message:
-        confirmation?.kind === "delete"
-          ? `« ${confirmation.edition.title} » sera supprimée. Cette action est définitive.`
-          : "",
-      label: "Supprimer",
-      action: () => confirmation?.kind === "delete" && remove(confirmation.edition),
-    },
-  }[confirmation?.kind ?? "leave"];
-
-  const createEdition = () => {
-    // Première année libre, à partir de l'année en cours.
-    let year = new Date().getFullYear();
-    while (editions?.some((edition) => edition.year === year)) {
-      year += 1;
+      setRemoved(null);
+      setFeedback({
+        tone: "success",
+        message:
+          status === "published"
+            ? "C’est en ligne."
+            : published
+              ? "L’édition n’est plus visible sur le site."
+              : "Brouillon enregistré.",
+      });
+    } catch (error) {
+      setFeedback({ tone: "danger", message: errorMessage(error) });
+    } finally {
+      setBusy(false);
+      setConfirmation(null);
     }
-    setFeedback(null);
-    open(createDraft(year));
   };
 
-  const locked = busy || uploads.total > 0;
-
-  const feedbackBanner = feedback && (
-    <Banner $tone={feedback.tone} role={feedback.tone === "danger" ? "alert" : "status"}>
-      {feedback.message}
-    </Banner>
-  );
-
-  const dialog = (
-    <ConfirmDialog
-      open={confirmation !== null}
-      title={confirmCopy.title}
-      message={confirmCopy.message}
-      confirmLabel={confirmCopy.label}
-      busy={busy}
-      onConfirm={confirmCopy.action}
-      onCancel={() => setConfirmation(null)}
-    />
-  );
-
-  if (!draft) {
-    return (
-      <Section>
-        <Panel>
-          <PanelHeader>
-            <h2>Éditions vélo</h2>
-            <span>La plus récente publiée s’affiche sur /velo</span>
-          </PanelHeader>
-          <Stack>
-            {feedbackBanner}
-            <ButtonRow>
-              <Button type='button' onClick={createEdition} disabled={locked || editions === null}>
-                Nouvelle édition
-              </Button>
-              <Button
-                type='button'
-                $variant='secondary'
-                onClick={() => setConfirmation({ kind: "restore" })}
-                disabled={locked || editions === null}
-              >
-                Rétablir l’édition 2023 d’origine
-              </Button>
-            </ButtonRow>
-            {editions === null && (
-              <ButtonRow>
-                <Spinner aria-hidden='true' />
-                <span>Chargement des éditions…</span>
-              </ButtonRow>
-            )}
-            {editions?.length === 0 && <EmptyState>Aucune édition enregistrée.</EmptyState>}
-            {editions?.map((edition) => (
-              <Card key={edition.id}>
-                <Row>
-                  <div>
-                    <strong>
-                      {edition.year} · {edition.title}
-                    </strong>{" "}
-                    <Badge $tone={edition.status === "published" ? "success" : "neutral"}>
-                      {edition.status === "published" ? "Publiée" : "Brouillon"}
-                    </Badge>
-                  </div>
-                  <ButtonRow>
-                    <Button
-                      type='button'
-                      $small
-                      $variant='secondary'
-                      disabled={locked}
-                      onClick={() => run(async () => open((await veloApi.find(edition.id)).edition))}
-                    >
-                      Modifier
-                    </Button>
-                    <Button
-                      type='button'
-                      $small
-                      $variant='danger'
-                      disabled={locked}
-                      onClick={() => setConfirmation({ kind: "delete", edition })}
-                    >
-                      Supprimer
-                    </Button>
-                  </ButtonRow>
-                </Row>
-              </Card>
-            ))}
-          </Stack>
-        </Panel>
-        {dialog}
-      </Section>
-    );
-  }
-
-  const published = draft.status === "published";
+  const state =
+    uploads.total > 0
+      ? `Envoi ${uploads.done + 1}/${uploads.total}…`
+      : busy
+        ? "Enregistrement…"
+        : dirty
+          ? "Modifications non enregistrées"
+          : draft.id === null
+            ? "Pas encore enregistrée"
+            : "Tout est enregistré";
 
   return (
     <>
-      <Section>
-        <Panel>
-          <PanelHeader>
-            <h2>{draft.id === null ? "Nouvelle édition" : `Modifier l’édition ${draft.year}`}</h2>
-            <span>{published ? "Publiée" : "Brouillon"}</span>
-          </PanelHeader>
-          <Columns $template='140px minmax(0, 1fr)'>
-            <Field>
-              Année
-              <Input
-                type='number'
-                min={1900}
-                max={2100}
-                value={draft.year || ""}
-                onChange={(event) => edit((current) => ({ ...current, year: Number(event.target.value) }))}
-              />
-            </Field>
-            <Field>
-              Titre de l’édition
-              <Input
-                value={draft.title}
-                maxLength={160}
-                onChange={(event) => edit((current) => ({ ...current, title: event.target.value }))}
-              />
-            </Field>
-          </Columns>
-        </Panel>
-      </Section>
-
-      {preview ? (
-        <Section aria-label='Aperçu de la page'>
-          <EditionView blocks={draft.blocks} />
-        </Section>
-      ) : (
-        <Section>
-          <Stack>
-            {draft.blocks.map((block, index) => (
-              <Panel key={block.id}>
-                <Stack>
-                  <Row>
-                    <h3 style={{ margin: 0 }}>
-                      {index + 1}. {BLOCK_LABEL[block.type]}
-                    </h3>
-                    <OrderButtons
-                      label={`le bloc ${index + 1}`}
-                      index={index}
-                      count={draft.blocks.length}
-                      onMove={(offset) =>
-                        edit((current) => ({ ...current, blocks: move(current.blocks, index, offset) }))
-                      }
-                      onRemove={() => edit((current) => ({ ...current, blocks: removeAt(current.blocks, index) }))}
-                    />
-                  </Row>
-                  <BlockFields
-                    block={block}
-                    upload={upload}
-                    change={(update) =>
-                      edit((current) => ({
-                        ...current,
-                        blocks: current.blocks.map((item) => (item.id === block.id ? update(item) : item)),
-                      }))
-                    }
-                  />
-                </Stack>
-              </Panel>
-            ))}
-
-            <Panel>
-              <Columns $template='minmax(0, 1fr) auto'>
-                <Field>
-                  Ajouter un bloc
-                  <Select value={newBlock} onChange={(event) => setNewBlock(event.target.value as BlockType)}>
-                    {(Object.keys(BLOCK_LABEL) as BlockType[]).map((type) => (
-                      <option key={type} value={type}>
-                        {BLOCK_LABEL[type]}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Button
-                  type='button'
-                  $variant='secondary'
-                  onClick={() =>
-                    edit((current) => ({ ...current, blocks: current.blocks.concat(createBlock(newBlock)) }))
-                  }
-                >
-                  Ajouter
+      <TopBar>
+        <TopRow>
+          <Identity>
+            <Button
+              type='button'
+              $small
+              $variant='secondary'
+              disabled={locked}
+              onClick={() => (dirty ? setConfirmation("leave") : onClose())}
+            >
+              ← Éditions
+            </Button>
+            <h1>{draft.title || "Sans titre"}</h1>
+            <Badge $tone={published ? "success" : "neutral"}>{published ? "Publiée" : "Brouillon"}</Badge>
+            <small role='status'>
+              {locked && <Spinner aria-hidden='true' style={{ width: 12, height: 12, marginRight: 6 }} />}
+              {state}
+            </small>
+          </Identity>
+          <ButtonRow>
+            {published ? (
+              <>
+                <Button as={Link} href={`/velo?edition=${draft.year}`} target='_blank' $small $variant='secondary'>
+                  Voir la page ↗
                 </Button>
-              </Columns>
-            </Panel>
-          </Stack>
-        </Section>
-      )}
-
-      <SaveBar>
-        <Panel>
-          <Stack>
-            {feedbackBanner}
-            {uploads.total > 0 && (
-              <ButtonRow role='status'>
-                <Spinner aria-hidden='true' />
-                <span>
-                  Envoi {uploads.done + 1}/{uploads.total}…
-                </span>
-              </ButtonRow>
+                <Button type='button' $small $variant='secondary' disabled={locked} onClick={() => setConfirmation("unpublish")}>
+                  Retirer du site
+                </Button>
+                <Button type='button' $small disabled={locked || !dirty} onClick={() => save("published")}>
+                  Mettre à jour le site
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button type='button' $small $variant='secondary' disabled={locked} onClick={() => save("draft")}>
+                  Enregistrer le brouillon
+                </Button>
+                <Button type='button' $small disabled={locked} onClick={() => save("published")}>
+                  Publier
+                </Button>
+              </>
             )}
-            <ButtonRow>
-              <Button type='button' disabled={locked} onClick={() => save("published")}>
-                {published ? "Enregistrer et mettre en ligne" : "Publier"}
-              </Button>
-              <Button type='button' $variant='secondary' disabled={locked} onClick={() => save("draft")}>
-                {published ? "Repasser en brouillon" : "Enregistrer le brouillon"}
-              </Button>
-              <Button type='button' $variant='secondary' onClick={() => setPreview((current) => !current)}>
-                {preview ? "Revenir à l’édition" : "Aperçu"}
-              </Button>
-              <Button
-                type='button'
-                $variant='ghost'
-                disabled={locked}
-                onClick={() => (dirty ? setConfirmation({ kind: "leave" }) : open(null))}
+          </ButtonRow>
+        </TopRow>
+        {feedback && (
+          <Banner $tone={feedback.tone} role={feedback.tone === "danger" ? "alert" : "status"}>
+            {feedback.message}
+          </Banner>
+        )}
+        {removed && (
+          <Banner $tone='info' role='status' style={{ alignItems: "center" }}>
+            <span>Bloc « {BLOCK_LABEL[removed.block.type]} » retiré.</span>
+            <Button type='button' $small $variant='secondary' onClick={undoRemove}>
+              Annuler
+            </Button>
+          </Banner>
+        )}
+      </TopBar>
+
+      <MobileTabs>
+        <TabBar role='tablist' aria-label='Affichage'>
+          <Tab type='button' role='tab' aria-selected={view === "edit"} $active={view === "edit"} onClick={() => setView("edit")}>
+            Modifier
+          </Tab>
+          <Tab type='button' role='tab' aria-selected={view === "preview"} $active={view === "preview"} onClick={() => setView("preview")}>
+            Aperçu
+          </Tab>
+        </TabBar>
+      </MobileTabs>
+
+      <Columns $view={view}>
+        <Stack>
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "96px minmax(0, 1fr)", gap: 12 }}>
+              <Field>
+                Année
+                <Input
+                  type='number'
+                  min={1900}
+                  max={2100}
+                  value={draft.year || ""}
+                  onChange={(event) => edit((current) => ({ ...current, year: Number(event.target.value) }))}
+                />
+              </Field>
+              <Field>
+                Nom de l’édition
+                <Input
+                  value={draft.title}
+                  maxLength={160}
+                  onChange={(event) => edit((current) => ({ ...current, title: event.target.value }))}
+                />
+              </Field>
+            </div>
+          </Panel>
+
+          {draft.blocks.map((block, index) => {
+            const isOpen = block.id === openId;
+            const label = BLOCK_LABEL[block.type];
+
+            return (
+              <BlockCard
+                key={block.id}
+                ref={(element) => {
+                  cards.current[block.id] = element;
+                }}
+                $open={isOpen}
+                $drop={dropTarget?.id === block.id && draggedId !== block.id ? dropTarget.side : null}
+                onDragOver={(event) => {
+                  // Ignore les fichiers glissés : ils visent les zones d'envoi.
+                  if (draggedId) {
+                    event.preventDefault();
+                    const box = event.currentTarget.getBoundingClientRect();
+                    const side = event.clientY < box.top + box.height / 2 ? "before" : "after";
+                    if (dropTarget?.id !== block.id || dropTarget.side !== side) {
+                      setDropTarget({ id: block.id, side });
+                    }
+                  }
+                }}
+                onDrop={(event) => {
+                  if (draggedId) {
+                    event.preventDefault();
+                    drop();
+                  }
+                }}
               >
-                Retour à la liste
-              </Button>
-            </ButtonRow>
-          </Stack>
-        </Panel>
-      </SaveBar>
-      {dialog}
+                <BlockHead>
+                  <Handle
+                    draggable
+                    title='Glisser pour déplacer'
+                    aria-hidden='true'
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", block.id);
+                      const card = cards.current[block.id];
+                      if (card) {
+                        event.dataTransfer.setDragImage(card, 12, 24);
+                      }
+                      setDraggedId(block.id);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedId(null);
+                      setDropTarget(null);
+                    }}
+                  >
+                    ⠿
+                  </Handle>
+                  <Toggle type='button' aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : block.id)}>
+                    <BlockIcon type={block.type} />
+                    <span>
+                      <strong>{label}</strong>
+                      <small>{blockSummary(block)}</small>
+                    </span>
+                  </Toggle>
+                  <IconButton
+                    type='button'
+                    $variant='ghost'
+                    disabled={index === 0}
+                    aria-label={`Monter le bloc ${label}`}
+                    onClick={() => editBlocks((blocks) => moveItem(blocks, index, index - 1))}
+                  >
+                    ↑
+                  </IconButton>
+                  <IconButton
+                    type='button'
+                    $variant='ghost'
+                    disabled={index === draft.blocks.length - 1}
+                    aria-label={`Descendre le bloc ${label}`}
+                    onClick={() => editBlocks((blocks) => moveItem(blocks, index, index + 1))}
+                  >
+                    ↓
+                  </IconButton>
+                </BlockHead>
+                {isOpen && (
+                  <BlockBody>
+                    <BlockFields
+                      block={block}
+                      upload={upload}
+                      change={(update) =>
+                        editBlocks((blocks) => blocks.map((item) => (item.id === block.id ? update(item) : item)))
+                      }
+                    />
+                    <ButtonRow style={{ justifyContent: "flex-end" }}>
+                      <Button type='button' $small $variant='danger' onClick={() => removeBlock(index)}>
+                        Retirer ce bloc
+                      </Button>
+                    </ButtonRow>
+                  </BlockBody>
+                )}
+              </BlockCard>
+            );
+          })}
+
+          <h2 style={{ margin: "14px 0 0", fontSize: "1.1rem", color: theme.ink }}>Ajouter un bloc</h2>
+          <Palette>
+            {(Object.keys(BLOCK_LABEL) as BlockType[]).map((type) => (
+              <PaletteButton key={type} type='button' onClick={() => addBlock(type)}>
+                <BlockIcon type={type} />
+                <strong>{BLOCK_LABEL[type]}</strong>
+                <small>{BLOCK_HELP[type]}</small>
+              </PaletteButton>
+            ))}
+          </Palette>
+        </Stack>
+
+        <PreviewPane aria-label='Aperçu de la page'>
+          <EditionPreview blocks={draft.blocks} selectedId={openId} onSelect={reveal} />
+        </PreviewPane>
+      </Columns>
+
+      <ConfirmDialog
+        open={confirmation !== null}
+        title={CONFIRM[confirmation ?? "leave"].title}
+        message={CONFIRM[confirmation ?? "leave"].message}
+        confirmLabel={CONFIRM[confirmation ?? "leave"].label}
+        busy={busy}
+        onConfirm={() => (confirmation === "unpublish" ? save("draft") : onClose())}
+        onCancel={() => setConfirmation(null)}
+      />
     </>
   );
 }
