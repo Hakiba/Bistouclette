@@ -1,6 +1,5 @@
 import styled from "styled-components";
-import { findTrack, type Track } from "../../lib/tracks";
-import { isBlockEmpty, mediaUrl, type EditionBlock, type EditionImage, type StatIcon } from "../../lib/velo";
+import { isBlockEmpty, mediaUrl, trackOf, type EditionBlock, type EditionImage, type StatIcon } from "../../lib/velo";
 import {
   Button,
   Container,
@@ -16,6 +15,8 @@ import {
   Title2,
   Title3,
   desktop,
+  layout,
+  wide,
   type Stat,
 } from "../ds";
 import { PhotoGrid, ZoomPhoto } from "../gallery/PhotoGrid";
@@ -49,9 +50,6 @@ const statsOf = (block: Block<"stats">): Stat[] =>
     .filter((item) => item.value)
     .map((item) => ({ value: formatStat(item.value), label: STAT_LABEL[item.icon] }));
 
-const trackOf = (block: EditionBlock): Track | null =>
-  block.type === "route" ? findTrack(block.gpx?.src) : null;
-
 /** Quand le parcours est dessiné, les chiffres clés rejoignent sa fiche au lieu de former une section. */
 export function isShownOnMap(block: EditionBlock, blocks: EditionBlock[]): boolean {
   return block.type === "stats" && blocks.some(trackOf) && blocks.find((item) => item.type === "stats") === block;
@@ -76,6 +74,14 @@ const HeroPhoto = styled.div`
   ${desktop} {
     height: 520px;
     clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%);
+  }
+
+  /* Alignée sur le contenu : sur toute la largeur, il n'en resterait qu'une bande. */
+  ${wide} {
+    height: auto;
+    max-width: ${layout.max};
+    margin-inline: auto;
+    aspect-ratio: 16 / 9;
   }
 `;
 

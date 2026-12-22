@@ -1,13 +1,14 @@
 import styled from "styled-components";
 import { color, radius } from "./tokens";
 
-type TagTone = "info" | "urgent" | "ok" | "off";
+type TagTone = "info" | "urgent" | "ok" | "off" | "draft";
 
 const tones: Record<TagTone, { background: string; text: string }> = {
   info: { background: color.skySoft, text: color.primary },
   /** Clôture proche et score exact, rien d'autre. */
   urgent: { background: color.highlight, text: color.ink },
   ok: { background: color.successSoft, text: color.success },
+  draft: { background: color.warningSoft, text: color.warning },
   off: { background: color.surfaceSoft, text: color.inkSoft },
 };
 

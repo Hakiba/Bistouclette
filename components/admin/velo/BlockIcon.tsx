@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { BlockType } from "../../lib/velo";
+import type { BlockType } from "../../../lib/velo";
 
 const line = (x: number, y: number, width: number) => <rect x={x} y={y} width={width} height={2.5} rx={1.25} />;
 const box = (x: number, y: number, width: number, height: number) => (
@@ -22,7 +22,7 @@ const SKETCH: Record<BlockType, ReactNode> = {
   ),
 };
 
-export default function BlockIcon({ type }: { type: BlockType }) {
+export function BlockIcon({ type }: { type: BlockType }) {
   return (
     <svg viewBox='0 0 36 24' width={36} height={24} fill='currentColor' aria-hidden='true' style={{ flexShrink: 0 }}>
       {SKETCH[type]}

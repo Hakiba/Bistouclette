@@ -1,237 +1,190 @@
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import ConfirmDialog from "../../components/ConfirmDialog";
-import ActionMenu from "../../components/admin/ActionMenu";
-import AdminShell from "../../components/admin/AdminShell";
-import { Badge, Banner, Button, ButtonRow, EmptyState, Panel, Section, Spinner, bp, shrinkable, theme } from "../../components/ui";
-import EditionEditor from "../../components/velo/EditionEditor";
-import { ApiError, errorMessage } from "../../lib/api";
-import { EditionDraft, EditionSummary, createDraft, duplicateEdition, mediaUrl, veloApi } from "../../lib/velo";
+import { useRouter } from "next/router";
+import { useEffect, useRef, useState } from "react";
+import { AdminLayout, AdminStatus, adminPage } from "../../components/admin/AdminLayout";
+import { EditionEditor } from "../../components/admin/velo/EditionEditor";
+import { EditionRow } from "../../components/admin/velo/EditionRow";
+import { Button, Confirm, List, Message, Panel, PanelBody, Text, TextLink } from "../../components/ds";
+import { adminUrl, editions } from "../../lib/admin";
+import { errorMessage } from "../../lib/api";
+import { useQuery } from "../../lib/useQuery";
+import { createDraft, duplicateEdition, veloApi, type EditionDraft, type EditionSummary } from "../../lib/velo";
 
-const Card = styled(Panel)`
-  display: grid;
-  grid-template-columns: 168px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  padding: 14px;
+/** Première année libre, à partir de l'année en cours. */
+function nextYear(list: EditionSummary[]): number {
+  let year = new Date().getFullYear();
+  while (list.some((edition) => edition.year === year)) year += 1;
+  return year;
+}
 
-  h2 {
-    margin: 0 0 8px;
-    font-size: 1.2rem;
-    ${shrinkable};
-  }
+/** Contenu à modifier : une édition, une copie, ou une nouvelle page. */
+async function loadDraft(id: string, copyOf?: string): Promise<EditionDraft> {
+  if (id !== "nouveau") return (await veloApi.find(Number(id))).edition;
+  const year = nextYear((await veloApi.list()).editions);
+  return copyOf ? duplicateEdition((await veloApi.find(Number(copyOf))).edition, year) : createDraft(year);
+}
 
-  @media (max-width: ${bp.sm}) {
-    grid-template-columns: 88px minmax(0, 1fr);
-    gap: 14px;
-
-    > :last-child {
-      grid-column: 1 / -1;
-    }
-  }
-`;
-
-const Cover = styled.div`
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  border-radius: 14px;
-  background: ${theme.border};
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`;
-
-const Restore = styled.p`
-  margin: 28px 0 0;
-  color: ${theme.inkSoft};
-  font-size: 0.9rem;
-
-  button {
-    padding: 0;
-    border: none;
-    background: none;
-    color: ${theme.primary};
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-`;
-
-type Confirmation = { kind: "restore" } | { kind: "delete"; edition: EditionSummary } | null;
-
-export default function AdminVeloPage() {
-  const [editions, setEditions] = useState<EditionSummary[] | null>(null);
+function OpenEdition({ id, copyOf, routeOpen }: { id: string; copyOf?: string; routeOpen: boolean }) {
+  const router = useRouter();
   const [draft, setDraft] = useState<EditionDraft | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [denied, setDenied] = useState(false);
-  const [feedback, setFeedback] = useState<{ tone: "success" | "danger"; message: string } | null>(null);
-  const [confirmation, setConfirmation] = useState<Confirmation>(null);
-
-  const run = useCallback(async (action: () => Promise<void>) => {
-    setBusy(true);
-    setFeedback(null);
-
-    try {
-      await action();
-    } catch (error) {
-      if (error instanceof ApiError && (error.isAuthError || error.isForbidden)) {
-        setDenied(true);
-      }
-      setFeedback({ tone: "danger", message: errorMessage(error) });
-    } finally {
-      setBusy(false);
-      setConfirmation(null);
-    }
-  }, []);
-
-  const load = useCallback(async () => setEditions((await veloApi.list()).editions), []);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  // Une fois la nouvelle édition enregistrée, l'adresse change mais la saisie reste.
+  const savedId = useRef<string | null>(null);
 
   useEffect(() => {
-    run(load);
-  }, [run, load]);
+    if (savedId.current === id) return;
+    let current = true;
+    setDraft(null);
+    setError(null);
+    loadDraft(id, copyOf).then(
+      (loaded) => current && setDraft(loaded),
+      (cause) => current && setError(errorMessage(cause)),
+    );
+    return () => {
+      current = false;
+    };
+  }, [id, copyOf, attempt]);
 
-  /** Première année libre, à partir de l'année en cours. */
-  const nextYear = () => {
-    let year = new Date().getFullYear();
-    while (editions?.some((edition) => edition.year === year)) {
-      year += 1;
-    }
-    return year;
-  };
-
-  const confirm = () =>
-    run(async () => {
-      if (!confirmation) {
-        return;
-      }
-
-      const { message } =
-        confirmation.kind === "restore"
-          ? await veloApi.restore2023()
-          : await veloApi.remove(confirmation.edition.id);
-      await load();
-      setFeedback({ tone: "success", message });
-    });
-
-  if (draft) {
+  if (!draft) {
     return (
-      <AdminShell section='/admin/velo' denied={denied} wide>
-        <EditionEditor
-          initial={draft}
-          onClose={() => {
-            setDraft(null);
-            window.scrollTo(0, 0);
-            run(load);
-          }}
-        />
-      </AdminShell>
+      <AdminLayout section='velo' title='Page vélo' back='/admin/velo'>
+        <AdminStatus loading='Ouverture de l’édition…' error={error} onRetry={() => setAttempt((count) => count + 1)} />
+      </AdminLayout>
     );
   }
 
-  // La liste est triée par année : la première publiée est celle de /velo.
-  const liveId = editions?.find((edition) => edition.status === "published")?.id;
+  const base = `/admin/velo?id=${id}${copyOf ? `&copie=${copyOf}` : ""}`;
 
   return (
-    <AdminShell
-      section='/admin/velo'
-      title='Page vélo'
-      description='Une édition par année. La plus récente publiée s’affiche sur la page.'
-      denied={denied}
-      action={
-        <ButtonRow>
-          <Button as={Link} href='/velo' $variant='secondary'>
-            Voir la page
-          </Button>
-          <Button type='button' disabled={busy || !editions} onClick={() => setDraft(createDraft(nextYear()))}>
-            Nouvelle édition
-          </Button>
-        </ButtonRow>
-      }
-    >
-      {feedback && (
-        <Section>
-          <Banner $tone={feedback.tone} role={feedback.tone === "danger" ? "alert" : "status"}>
-            {feedback.message}
-          </Banner>
-        </Section>
-      )}
-
-      <Section>
-        <div style={{ display: "grid", gap: 14 }}>
-          {!editions && !feedback && <Spinner role='status' aria-label='Chargement des éditions' />}
-          {editions?.length === 0 && <EmptyState>Aucune édition. Crée la première !</EmptyState>}
-          {editions?.map((edition) => (
-            <Card key={edition.id} as='article'>
-              <Cover>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {edition.cover && <img src={mediaUrl(edition.cover)} alt='' />}
-              </Cover>
-              <div>
-                <h2>{edition.title}</h2>
-                <ButtonRow>
-                  <Badge>{edition.year}</Badge>
-                  {edition.status === "draft" ? (
-                    <Badge $tone='warning'>Brouillon</Badge>
-                  ) : edition.id === liveId ? (
-                    <Badge $tone='success'>Affichée sur la page</Badge>
-                  ) : (
-                    <Badge $tone='info'>Publiée, édition passée</Badge>
-                  )}
-                </ButtonRow>
-              </div>
-              <ButtonRow>
-                <Button
-                  type='button'
-                  $small
-                  disabled={busy}
-                  onClick={() => run(async () => setDraft((await veloApi.find(edition.id)).edition))}
-                >
-                  Modifier
-                </Button>
-                <ActionMenu
-                  label={`Actions pour ${edition.title}`}
-                  actions={[
-                    {
-                      label: "Dupliquer",
-                      onSelect: () =>
-                        run(async () => setDraft(duplicateEdition((await veloApi.find(edition.id)).edition, nextYear()))),
-                    },
-                    { label: "Supprimer", danger: true, onSelect: () => setConfirmation({ kind: "delete", edition }) },
-                  ]}
-                />
-              </ButtonRow>
-            </Card>
-          ))}
-        </div>
-        {editions && (
-          <Restore>
-            Un souci avec l’édition 2023 ?{" "}
-            <button type='button' disabled={busy} onClick={() => setConfirmation({ kind: "restore" })}>
-              Rétablir la page d’origine
-            </button>
-          </Restore>
-        )}
-      </Section>
-
-      <ConfirmDialog
-        open={confirmation !== null}
-        title={confirmation?.kind === "restore" ? "Rétablir l’édition 2023 d’origine ?" : "Supprimer cette édition ?"}
-        message={
-          confirmation?.kind === "delete"
-            ? `« ${confirmation.edition.title} » et ses photos seront supprimées. Cette action est définitive.`
-            : "Elle sera remise en ligne. Les modifications faites depuis sur l’édition 2023 seront perdues."
+    <EditionEditor
+      initial={draft}
+      routeOpen={routeOpen}
+      onRouteOpen={(open) => {
+        window.scrollTo(0, 0);
+        // Fermer remplace l'adresse : « retour » ne rouvre pas le parcours.
+        void (open
+          ? router.push(`${base}&parcours=1`, undefined, { shallow: true })
+          : router.replace(base, undefined, { shallow: true }));
+      }}
+      staysHere={(url) => new URL(url, window.location.href).searchParams.get("id") === id}
+      onSaved={async (edition) => {
+        void editions.reload();
+        if (id === "nouveau") {
+          savedId.current = String(edition.id);
+          await router.replace(adminUrl.edition(edition.id), undefined, { shallow: true });
         }
-        confirmLabel={confirmation?.kind === "restore" ? "Rétablir" : "Supprimer"}
-        busy={busy}
-        onConfirm={confirm}
-        onCancel={() => setConfirmation(null)}
-      />
-    </AdminShell>
+      }}
+    />
   );
 }
+
+type Confirmation = { kind: "restore" } | { kind: "delete"; edition: EditionSummary };
+
+function EditionList() {
+  const { data: list, error: loadError, reload } = editions.use();
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    if (!confirmation) return;
+    setBusy(true);
+    setError(null);
+
+    try {
+      const { message } =
+        confirmation.kind === "restore" ? await veloApi.restore2023() : await veloApi.remove(confirmation.edition.id);
+      setNotice(message);
+      await reload();
+      setConfirmation(null);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    }
+
+    setBusy(false);
+  };
+
+  // La liste est triée par année : la première publiée est celle de /velo.
+  const liveId = list?.find((edition) => edition.status === "published")?.id;
+
+  return (
+    <AdminLayout
+      section='velo'
+      title='Page vélo'
+      action={
+        <Button as={Link} href={adminUrl.edition(null)}>
+          Nouvelle édition
+        </Button>
+      }
+    >
+      {notice && <Message tone='ok'>{notice}</Message>}
+      <Panel flush>
+        {list && list.length > 0 ? (
+          <List>
+            {list.map((edition) => (
+              <EditionRow key={edition.id} edition={edition} live={edition.id === liveId}>
+                <Button as={Link} href={adminUrl.edition(edition.id)}>
+                  Modifier
+                </Button>
+                <Button as={Link} href={adminUrl.copyOf(edition.id)} $variant='second'>
+                  Dupliquer
+                </Button>
+                <Button type='button' $variant='danger' onClick={() => setConfirmation({ kind: "delete", edition })}>
+                  Supprimer
+                </Button>
+              </EditionRow>
+            ))}
+          </List>
+        ) : (
+          <PanelBody>
+            {list ? (
+              <Text>Aucune édition pour le moment.</Text>
+            ) : (
+              <AdminStatus loading='Chargement des éditions…' error={loadError} onRetry={reload} />
+            )}
+          </PanelBody>
+        )}
+      </Panel>
+      {list && (
+        <div>
+          <Text>La plus récente édition publiée s’affiche sur la page vélo.</Text>
+          <TextLink as='button' type='button' onClick={() => setConfirmation({ kind: "restore" })}>
+            Rétablir l’édition 2023 d’origine
+          </TextLink>
+        </div>
+      )}
+      {confirmation && (
+        <Confirm
+          title={confirmation.kind === "restore" ? "Rétablir l’édition 2023 d’origine ?" : "Supprimer cette édition ?"}
+          message={
+            confirmation.kind === "delete"
+              ? `« ${confirmation.edition.title} » et ses photos seront supprimées. On ne peut pas revenir en arrière.`
+              : "Elle sera remise en ligne. Les modifications faites depuis sur l’édition 2023 seront perdues."
+          }
+          confirmLabel={confirmation.kind === "restore" ? "Rétablir" : "Supprimer"}
+          busy={busy}
+          error={error}
+          onConfirm={confirm}
+          onCancel={() => {
+            setError(null);
+            setConfirmation(null);
+          }}
+        />
+      )}
+    </AdminLayout>
+  );
+}
+
+function VeloPage() {
+  const query = useQuery();
+
+  if (query?.id) {
+    return <OpenEdition id={query.id} copyOf={query.copie} routeOpen={query.parcours !== undefined} />;
+  }
+
+  return <EditionList />;
+}
+
+export default adminPage(VeloPage);

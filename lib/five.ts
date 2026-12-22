@@ -134,6 +134,8 @@ export interface MatchFormPayload {
   venue: string;
   coefficient: number;
   status: MatchStatus;
+  /** Absent : le résumé enregistré est gardé. */
+  summary?: string;
 }
 
 /*
@@ -245,18 +247,6 @@ export function outcomeLabel(match: Pick<Match, "home" | "away">, outcome: Outco
   return "Match nul";
 }
 
-export const GRADE_LABEL: Record<Grade, string> = {
-  exact: "Score exact",
-  outcome: "Bon résultat",
-  missed: "Raté",
-};
-
-export const GRADE_TONE: Record<Grade, "success" | "info" | "neutral"> = {
-  exact: "success",
-  outcome: "info",
-  missed: "neutral",
-};
-
 export const MATCH_STATUS_LABEL: Record<MatchStatus, string> = {
   scheduled: "À venir",
   live: "En cours",
@@ -280,7 +270,9 @@ export function isUpcoming(match: Match): boolean {
 
 /** Coup d'envoi passé sans résultat : c'est à l'admin de jouer. */
 export function needsResult(match: Match, now: Date = new Date()): boolean {
-  return isUpcoming(match) && new Date(match.kickoffAt).getTime() <= now.getTime();
+  // « Terminé » sans score : quelqu'un a changé le statut à la main.
+  const unscored = isUpcoming(match) || (match.status === "finished" && !match.score);
+  return unscored && new Date(match.kickoffAt).getTime() <= now.getTime();
 }
 
 export function sortByKickoff(matches: Match[], direction: "asc" | "desc" = "asc"): Match[] {

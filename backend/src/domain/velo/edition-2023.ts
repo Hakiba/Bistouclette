@@ -29,6 +29,7 @@ export const EDITION_2023: EditionInput = {
       title: 'Édition 2023',
       image: { src: '/trace.png', alt: 'Trace du parcours' },
       gpx: { src: '/BISTOUCLETTE_2023.gpx', name: 'BISTOUCLETTE_2023.gpx' },
+      track: null,
     },
     {
       id: 'cards',

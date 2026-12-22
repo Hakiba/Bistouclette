@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
 import { toneStyle, type Tone } from "./Layout";
-import { desktop, gridMargin, layout } from "./tokens";
+import { desktop, gridMargin, layout, wide } from "./tokens";
 
 type Side = "left" | "right";
 
-const Frame = styled.section<{ $tone?: Tone; $side: Side; $minHeight: number }>`
+const Frame = styled.section<{ $tone?: Tone; $side: Side; $minHeight: number; $wideHeight?: string }>`
   ${toneStyle};
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -14,6 +14,12 @@ const Frame = styled.section<{ $tone?: Tone; $side: Side; $minHeight: number }>`
     grid-template-columns: ${({ $side }) =>
       $side === "left" ? "minmax(0, 1.12fr) minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1fr)"};
     min-height: ${({ $minHeight }) => $minHeight}px;
+  }
+
+  ${wide} {
+    /* Par défaut, les proportions du cadre à 1280 px, jusqu'à la hauteur d'un écran. */
+    min-height: ${({ $minHeight, $wideHeight }) =>
+      $wideHeight ?? `min(${($minHeight / 12.8).toFixed(2)}cqw, ${Math.round($minHeight * 1.55)}px)`};
   }
 `;
 
@@ -60,6 +66,8 @@ interface SplitProps {
   /** Hauteur de l'image sur téléphone. */
   mediaHeight?: string;
   minHeight?: number;
+  /** Hauteur sur grand écran. */
+  wideHeight?: string;
   className?: string;
   children: ReactNode;
 }
@@ -72,11 +80,12 @@ export function Split({
   mediaLast = false,
   mediaHeight = "340px",
   minHeight = 560,
+  wideHeight,
   className,
   children,
 }: SplitProps) {
   return (
-    <Frame className={className} $tone={tone} $side={side} $minHeight={minHeight}>
+    <Frame className={className} $tone={tone} $side={side} $minHeight={minHeight} $wideHeight={wideHeight}>
       <Media $side={side} $last={mediaLast} $height={mediaHeight}>
         {media}
       </Media>

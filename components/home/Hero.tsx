@@ -1,7 +1,7 @@
 import Link from "next/link";
 import styled from "styled-components";
 import { CLUB } from "../../lib/club";
-import { Button, Lead, Row, TeamPhoto, Title1, color, desktop, gridMargin } from "../ds";
+import { Button, Lead, Row, TeamPhoto, Title1, color, desktop, gridMargin, wide } from "../ds";
 
 const Frame = styled.section`
   /* Bleu du ciel de la photo, qui prolonge l'image sous le titre. */
@@ -63,6 +63,30 @@ const Frame = styled.section`
       padding-inline: 22px;
     }
   }
+
+  /* La photo est carrée : sur grand écran elle passe à côté du titre pour montrer toute l'équipe. */
+  ${wide} {
+    height: clamp(740px, 43cqw, 1060px);
+
+    .copy {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 28px;
+      box-sizing: border-box;
+      width: 46%;
+      height: calc(100% - 90px);
+      padding: 0 0 0 ${gridMargin};
+    }
+
+    .photo {
+      left: 44%;
+      clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    ${Title1} {
+      font-size: clamp(70px, 4.2cqw, 88px);
+    }
+  }
 `;
 
 const HeroPhoto = styled(TeamPhoto)`
@@ -72,6 +96,10 @@ const HeroPhoto = styled(TeamPhoto)`
   ${desktop} {
     object-position: 50% 0;
     transform: none;
+  }
+
+  ${wide} {
+    object-position: 50% 62%;
   }
 `;
 

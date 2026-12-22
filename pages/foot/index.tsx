@@ -1,21 +1,18 @@
-import { useRouter } from "next/router";
 import { Container, Message, PageStatus, Section, Stack, Text, Title2 } from "../../components/ds";
 import { GameList } from "../../components/foot/GameList";
 import { LastMatch } from "../../components/foot/LastMatch";
 import { TeamHeader } from "../../components/foot/TeamHeader";
-import { AlbumGrid, NewAlbumForm, albumUrl } from "../../components/gallery/AlbumGrid";
+import { AlbumGrid } from "../../components/gallery/AlbumGrid";
+import { AdminLink } from "../../components/site/AdminLink";
 import { SiteLayout } from "../../components/site/SiteLayout";
 import { albumOf, clubMatches, clubRecord, nextMatch, playedMatches } from "../../lib/clubMatches";
 import { fiveApi } from "../../lib/five";
 import { galleryApi } from "../../lib/gallery";
-import { useSession } from "../../lib/session";
 import { useResource } from "../../lib/useResource";
 
 const loadAlbums = () => galleryApi.albums("five").then((result) => result.albums);
 
 export default function FootPage() {
-  const router = useRouter();
-  const { isAdmin } = useSession();
   const { data, error, reload } = useResource(fiveApi.page);
   const gallery = useResource(loadAlbums);
 
@@ -53,14 +50,14 @@ export default function FootPage() {
         </Section>
       )}
 
-      {(others.length > 0 || isAdmin || gallery.error) && (
+      {(others.length > 0 || gallery.error) && (
         <Section $tone='pale'>
           <Container>
             <Stack $gap={5}>
               <Title2>Et en dehors des matchs</Title2>
               {gallery.error && <Message tone='error'>{gallery.error}</Message>}
-              {isAdmin && <NewAlbumForm onCreated={(id) => void router.push(albumUrl(id))} />}
               <AlbumGrid albums={others} />
+              <AdminLink href='/admin/photos'>Gérer les albums</AdminLink>
             </Stack>
           </Container>
         </Section>

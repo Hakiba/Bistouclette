@@ -8,8 +8,7 @@ export default function App({ Component, pageProps }: AppProps) {
       <Head>
         <title key='title'>Bistouclette</title>
         <meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover' />
-        {/* `key` : le site public remplace cette couleur par la sienne (SiteLayout). */}
-        <meta key='theme-color' name='theme-color' content='#edf5ff' />
+        <meta key='theme-color' name='theme-color' content='#ffffff' />
       </Head>
       <Component {...pageProps} />
     </>

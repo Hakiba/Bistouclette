@@ -36,6 +36,9 @@ export const color = {
   turfLight: "#237246",
   success: "#0b6348",
   successSoft: "#dcf3e9",
+  /** Brouillon, dans l'administration. */
+  warning: "#7a4a00",
+  warningSoft: "#ffeccb",
   danger: "#a82334",
   dangerSoft: "#fbe5e7",
 } as const;
@@ -65,11 +68,13 @@ export const shadow = "0 10px 28px rgba(20, 27, 69, 0.28)";
 
 export const layout = {
   /** Largeur maximale du contenu. */
-  max: "1152px",
+  max: "var(--layout-max, 1152px)",
   /** Marge latérale sur téléphone. */
   gutter: "20px",
   /** Hauteur de la barre de navigation du bas, sur téléphone. */
   dock: "58px",
+  /** Largeur du menu de l'administration, sur ordinateur. */
+  sidebar: "216px",
 } as const;
 
 /*
@@ -84,6 +89,27 @@ export const desktop = "@container page (min-width: 761px)";
 
 /** Même seuil pour ce qui vit hors de la page : en-tête, barre du bas, pied de page. */
 export const desktopScreen = "@media (min-width: 761px)";
+
+/**
+ * Grand écran. Un cadre pleine largeur y grandit aussi en hauteur, sinon il ne
+ * montrerait plus qu'une bande de la photo.
+ */
+export const wide = "@container page (min-width: 1500px)";
+
+/** Le contenu s'élargit par paliers sur grand écran. `query` : écran ou page, comme ci-dessus. */
+export const layoutSteps = (query: "@media" | "@container page") => css`
+  ${query} (min-width: 1500px) {
+    --layout-max: 1280px;
+  }
+
+  ${query} (min-width: 1800px) {
+    --layout-max: 1440px;
+  }
+
+  ${query} (min-width: 2400px) {
+    --layout-max: 1600px;
+  }
+`;
 
 /** Marge qui aligne un contenu sur la grille, dans une section pleine largeur. */
 export const gridMargin = `max(${layout.gutter}, calc((100cqw - ${layout.max}) / 2))`;
