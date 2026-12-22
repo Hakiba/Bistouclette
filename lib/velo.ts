@@ -43,7 +43,7 @@ export type EditionDraft = {
 };
 
 export type Edition = EditionDraft & { id: number; updatedAt: string };
-export type EditionSummary = Omit<Edition, "blocks">;
+export type EditionSummary = Omit<Edition, "blocks"> & { cover: string | null };
 
 export const BLOCK_LABEL: Record<BlockType, string> = {
   hero: "En-tête",
@@ -78,6 +78,66 @@ export function createBlock(type: BlockType): EditionBlock {
     case "route":
       return { id, type, title: "Le parcours", image: null, gpx: null };
   }
+}
+
+export const BLOCK_HELP: Record<BlockType, string> = {
+  hero: "Grand titre et photo, en haut de page",
+  stats: "Distance, dénivelé, durée, participants",
+  text: "Un titre et un paragraphe",
+  media: "Un texte à côté d’une photo",
+  gallery: "Une photo seule ou une galerie",
+  cards: "Plusieurs encadrés côte à côte",
+  route: "Carte du parcours et fichier à télécharger",
+};
+
+/** Un bloc sans contenu n'apparaît pas sur la page publique. */
+export function isBlockEmpty(block: EditionBlock): boolean {
+  switch (block.type) {
+    case "hero":
+    case "media":
+      return !block.title && !block.text && !block.image;
+    case "text":
+      return !block.title && !block.text;
+    case "stats":
+      return block.items.every((item) => !item.value);
+    case "cards":
+      return block.items.every((item) => !item.title && !item.text);
+    case "gallery":
+      return block.images.length === 0;
+    case "route":
+      return !block.image && !block.gpx;
+  }
+}
+
+/** Résumé d'une ligne, pour reconnaître un bloc replié. */
+export function blockSummary(block: EditionBlock): string {
+  if (isBlockEmpty(block)) {
+    return "Vide : n’apparaîtra pas sur la page";
+  }
+
+  switch (block.type) {
+    case "stats":
+      return block.items.map((item) => item.value).filter(Boolean).join(" · ");
+    case "gallery":
+      return `${block.title ? `${block.title} · ` : ""}${block.images.length} photo${block.images.length > 1 ? "s" : ""}`;
+    case "cards":
+      return block.title || block.items.map((item) => item.title).filter(Boolean).join(" · ");
+    case "route":
+      return block.gpx?.name ?? block.title;
+    default:
+      return block.title || block.text || "Photo";
+  }
+}
+
+/** Copie d'une édition : même mise en page et même contenu, en brouillon. */
+export function duplicateEdition(edition: Edition, year: number): EditionDraft {
+  return {
+    id: null,
+    year,
+    title: `Bistouclette ${year}`,
+    status: "draft",
+    blocks: edition.blocks.map((block) => ({ ...block, id: createBlock(block.type).id })),
+  };
 }
 
 /** Trame proposée à la création, pour ne pas partir d'une page blanche. */

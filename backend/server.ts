@@ -13,11 +13,12 @@ export async function buildServer() {
   const publicPath = [join(__dirname, 'public'), join(__dirname, '..', 'public')].find(existsSync)
   if (publicPath) await app.register(fastifyStatic, { root: publicPath, wildcard: false })
   if (publicPath) {
-    // Export statique Next : /admin doit servir admin.html, sinon 404.html.
+    // Export statique Next : /admin/velo doit servir admin/velo.html, sinon 404.html.
+    // Sans point dans le motif, on ne peut pas remonter hors du dossier public.
     app.setNotFoundHandler((request, reply) => {
       if (request.url.startsWith('/api')) return reply.code(404).send({ message: 'Not Found' })
       const path = request.url.split('?')[0].replace(/\/+$/, '')
-      if (request.method === 'GET' && !path.startsWith('/api') && /^\/[\w-]+$/.test(path)) {
+      if (request.method === 'GET' && !path.startsWith('/api') && /^(?:\/[\w-]+)+$/.test(path)) {
         if (existsSync(join(publicPath, `${path}.html`))) return reply.sendFile(`${path}.html`)
       }
       return reply.code(404).type('text/html').sendFile('404.html')

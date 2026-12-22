@@ -135,22 +135,34 @@ Le barème vit dans
 et est couvert par les tests unitaires. Le cas d'usage d'enregistrement passe
 par un port de persistance, ce qui permet de le tester sans serveur ni base de données.
 
+## L'administration
+
+| Page | Rôle |
+| --- | --- |
+| `/admin` | vue d'ensemble : ce qui reste à faire |
+| `/admin/prono` | matchs, résultats, pronostics, classement et joueurs |
+| `/admin/velo` | éditions de la page vélo |
+
+Une nouvelle section se déclare dans `components/admin/AdminShell.tsx`, qui porte
+la navigation et le contrôle d'accès.
+
 ## Les éditions vélo
 
 La page `/velo` affiche l'édition publiée la plus récente ; les autres restent
 accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
-`/admin`, onglet « Vélo », sans build ni déploiement.
+`/admin/velo`, sans build ni déploiement.
 
 - Une édition a une année (unique), un titre, un statut (brouillon ou publiée) et
   une liste ordonnée de blocs prédéfinis. Enregistrer une édition publiée la
   met en ligne immédiatement.
 - L'édition 2023 est la page d'origine du site. Son contenu reste dans le code
-  (`backend/src/domain/velo/edition-2023.ts`) : le bouton « Rétablir l'édition
-  2023 d'origine » la remet en ligne même si elle a été modifiée ou supprimée.
+  (`backend/src/domain/velo/edition-2023.ts`) : le lien « Rétablir la page
+  d'origine » la remet en ligne même si elle a été modifiée ou supprimée.
 - Le format des blocs est validé dans
   [`backend/src/domain/velo/edition.ts`](./backend/src/domain/velo/edition.ts).
   Pour ajouter un type de bloc, compléter aussi `lib/velo.ts`,
-  `components/velo/EditionView.tsx` et `components/velo/EditionEditor.tsx`.
+  `components/velo/EditionView.tsx`, `components/velo/BlockFields.tsx` et
+  `components/velo/BlockIcon.tsx`.
 - Les photos sont réduites à 1920 px et converties en JPEG dans le navigateur.
   Photos et GPX sont stockés dans `backend/uploads/` (ou `UPLOAD_DIR`), que le
   déploiement ne touche pas. **Ce dossier n'est pas dans Git : il doit être
