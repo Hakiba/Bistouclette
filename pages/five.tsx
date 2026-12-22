@@ -38,6 +38,7 @@ import {
   outcomeLabel,
   sortByKickoff,
 } from "../lib/five";
+import Gallery from "../components/Gallery";
 import UserCookie from "../utils/UserCookie";
 
 /*
@@ -909,6 +910,10 @@ export default function FivePage() {
             </TableWrapper>
           )}
         </Panel>
+      </Section>
+
+      <Section>
+        <Gallery section="five" />
       </Section>
 
       <VisuallyHidden aria-live="polite">{feedback?.message}</VisuallyHidden>
