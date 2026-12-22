@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Hakiba/Bistouclette/compare/v0.7.0...v0.8.0) (2026-12-22)
+
+
+### Features
+
+* ajouter des albums photo à la page foot ([#73](https://github.com/Hakiba/Bistouclette/issues/73)) ([71baa60](https://github.com/Hakiba/Bistouclette/commit/71baa60171453e55b8535234eef73a0fe07d45a6))
+
 ## [0.7.0](https://github.com/Hakiba/Bistouclette/compare/v0.6.0...v0.7.0) (2026-12-22)
 
 
