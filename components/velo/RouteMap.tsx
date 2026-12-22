@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import styled from "styled-components";
+import { mediaUrl } from "../../lib/velo";
 import type { Track } from "../../lib/tracks";
 import { JERSEY_COLORS, JERSEY_PATH, color, desktop, font, radius, stageColor } from "../ds";
 
@@ -90,10 +92,12 @@ interface RouteMapProps {
   selected?: number | null;
   /** `focus` : serré sur le parcours. `full` : toute l'image, pour une section pleine largeur. */
   framing?: "focus" | "full";
+  /** Dessin par-dessus la carte, dans ses coordonnées. */
+  children?: ReactNode;
 }
 
 /** Le parcours sur le vrai relief : une couleur et un maillot numéroté par étape. */
-export function RouteMap({ track, selected = null, framing = "focus" }: RouteMapProps) {
+export function RouteMap({ track, selected = null, framing = "focus", children }: RouteMapProps) {
   const [width, height] = track.size;
   const names = track.stages.map((stage) => stage.from).concat(track.stages[track.stages.length - 1].to);
   const dimmed = (index: number) => selected !== null && selected !== index;
@@ -105,7 +109,7 @@ export function RouteMap({ track, selected = null, framing = "focus" }: RouteMap
       role='img'
       aria-label={`Carte en relief du parcours, étape par étape : ${names.join(", ")}`}
     >
-      <image href={track.relief} width={width} height={height} />
+      <image href={mediaUrl(track.relief)} width={width} height={height} />
       {track.stages.map((stage, index) => (
         <g key={index} className='stage' data-dimmed={dimmed(index)}>
           <path className='line halo' d={stage.path} stroke={haloOf(index)} />
@@ -141,6 +145,7 @@ export function RouteMap({ track, selected = null, framing = "focus" }: RouteMap
           </g>
         );
       })}
+      {children}
     </Svg>
   );
 }

@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Button, Container, Message, PageStatus, Section, Stack, Text, Title2 } from "../../components/ds";
 import { MatchHeader } from "../../components/foot/MatchHeader";
 import { MatchPronos } from "../../components/foot/MatchPronos";
 import { TwoColumns } from "../../components/foot/TwoColumns";
 import { AlbumView } from "../../components/gallery/AlbumView";
+import { AdminLink } from "../../components/site/AdminLink";
 import { SiteLayout } from "../../components/site/SiteLayout";
-import { errorMessage } from "../../lib/api";
+import { adminUrl } from "../../lib/admin";
 import { albumOf } from "../../lib/clubMatches";
 import { fiveApi, matchTitle, type Match } from "../../lib/five";
 import { galleryApi } from "../../lib/gallery";
@@ -14,51 +15,26 @@ import { useSession } from "../../lib/session";
 import { useQuery } from "../../lib/useQuery";
 import { useResource } from "../../lib/useResource";
 
-const loadAlbums = () => galleryApi.albums("five").then((result) => result.albums);
-
-/** Photos du match. Un administrateur crée l'album d'ici, déjà rattaché au match. */
+/** Photos du match, s'il y en a. */
 function MatchPhotos({ match }: { match: Match }) {
-  const { data: albums, error, reload } = useResource(loadAlbums);
-  const { isAdmin } = useSession();
-  const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const album = albums && albumOf(match, albums);
+  const load = useCallback(async () => {
+    const { albums } = await galleryApi.albums("five");
+    const album = albumOf(match, albums);
+    return album?.photoCount ? (await galleryApi.album(album.id)).album : null;
+  }, [match]);
+  const { data: album, error } = useResource(load);
 
-  const create = async () => {
-    setBusy(true);
-    setFailure(null);
-
-    try {
-      await galleryApi.createAlbum({ section: "five", title: matchTitle(match), matchId: match.id });
-      await reload();
-    } catch (cause) {
-      setFailure(errorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (error || failure) {
-    return <Message tone='error'>{failure ?? error}</Message>;
-  }
-
-  if (!albums || (!album && !isAdmin)) {
-    return null;
+  if (error) {
+    return <Message tone='error'>{error}</Message>;
   }
 
   return (
-    <Stack as='section'>
-      <Title2>Photos</Title2>
-      {album ? (
-        <AlbumView id={album.id} onDeleted={() => void reload()} />
-      ) : (
-        <div>
-          <Button type='button' disabled={busy} onClick={create}>
-            Ajouter des photos du match
-          </Button>
-        </div>
-      )}
-    </Stack>
+    album && (
+      <Stack as='section'>
+        <Title2>Photos</Title2>
+        <AlbumView album={album} />
+      </Stack>
+    )
   );
 }
 
@@ -99,6 +75,9 @@ export default function MatchPage() {
                   </Stack>
                 )}
                 <MatchPhotos match={match} />
+                <div>
+                  <AdminLink href={adminUrl.match(match.id)}>Gérer ce match</AdminLink>
+                </div>
               </TwoColumns>
             </Container>
           </Section>

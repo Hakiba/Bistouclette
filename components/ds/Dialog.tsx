@@ -86,6 +86,23 @@ const Padded = styled.div`
   padding: 24px;
 `;
 
+/** Fenêtre avec un titre et un bouton pour fermer. */
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Dialog label={title} onClose={onClose}>
+      <Padded>
+        <Stack>
+          <Title3 as='h2'>{title}</Title3>
+          {children}
+          <Button type='button' $variant='second' $block onClick={onClose}>
+            Fermer
+          </Button>
+        </Stack>
+      </Padded>
+    </Dialog>
+  );
+}
+
 /** Demande confirmation avant une suppression, et dit ce qui sera perdu. */
 export function Confirm({
   title,

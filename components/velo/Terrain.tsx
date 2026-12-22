@@ -34,7 +34,8 @@ const Frame = styled.section`
 
   ${desktop} {
     .map {
-      height: 820px;
+      /* Garde les proportions de la carte sur un très grand écran, sans rogner le parcours. */
+      height: max(820px, 52cqw);
     }
 
     .map-full {

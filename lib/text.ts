@@ -6,3 +6,6 @@ export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.
 
 /** Rang au classement : « 1er », « 3e ». */
 export const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
+
+/** « 1 390 », avec une espace qui ne passe pas à la ligne. */
+export const formatNumber = (value: number) => new Intl.NumberFormat("fr-FR").format(value).replace(/\s/g, "\u00a0");

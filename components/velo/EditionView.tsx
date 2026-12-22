@@ -1,6 +1,5 @@
 import styled from "styled-components";
-import { findTrack, type Track } from "../../lib/tracks";
-import { isBlockEmpty, mediaUrl, type EditionBlock, type EditionImage, type StatIcon } from "../../lib/velo";
+import { isBlockEmpty, mediaUrl, trackOf, type EditionBlock, type EditionImage, type StatIcon } from "../../lib/velo";
 import {
   Button,
   Container,
@@ -48,9 +47,6 @@ const statsOf = (block: Block<"stats">): Stat[] =>
   block.items
     .filter((item) => item.value)
     .map((item) => ({ value: formatStat(item.value), label: STAT_LABEL[item.icon] }));
-
-const trackOf = (block: EditionBlock): Track | null =>
-  block.type === "route" ? findTrack(block.gpx?.src) : null;
 
 /** Quand le parcours est dessiné, les chiffres clés rejoignent sa fiche au lieu de former une section. */
 export function isShownOnMap(block: EditionBlock, blocks: EditionBlock[]): boolean {
