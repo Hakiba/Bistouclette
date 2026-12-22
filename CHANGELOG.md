@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Hakiba/Bistouclette/compare/v0.8.0...v0.9.0) (2026-12-22)
+
+
+### Features
+
+* refondre l'administration en pages séparées ([#75](https://github.com/Hakiba/Bistouclette/issues/75)) ([8353e9b](https://github.com/Hakiba/Bistouclette/commit/8353e9b2dc8f6b57e2ae8f92f20f295c85035bb8))
+
 ## [0.8.0](https://github.com/Hakiba/Bistouclette/compare/v0.7.0...v0.8.0) (2026-12-22)
 
 
