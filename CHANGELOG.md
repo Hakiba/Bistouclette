@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.7.0](https://github.com/Hakiba/Bistouclette/compare/v0.6.0...v0.7.0) (2026-12-22)
+
+
+### Features
+
+* éditer les éditions vélo depuis l'admin ([#71](https://github.com/Hakiba/Bistouclette/issues/71)) ([7dd8cdd](https://github.com/Hakiba/Bistouclette/commit/7dd8cdd29427f9e440a102ad6bb0c30b1af42e86))
+
+
+### Build System
+
+* **deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 ([#58](https://github.com/Hakiba/Bistouclette/issues/58)) ([7d1b461](https://github.com/Hakiba/Bistouclette/commit/7d1b461010e1df4689f16546bfebe03d4c3e1139))
+* **deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 in /backend ([#57](https://github.com/Hakiba/Bistouclette/issues/57)) ([42ed58a](https://github.com/Hakiba/Bistouclette/commit/42ed58a3ed23bea84de6f8301cf655956ed1d8e9))
+* **deps-dev:** bump minimatch from 11.0.9 to 11.0.10 ([#63](https://github.com/Hakiba/Bistouclette/issues/63)) ([9e61f31](https://github.com/Hakiba/Bistouclette/commit/9e61f319b095519215c0165df435b92cd6009e4c))
+* **deps-dev:** bump the minor-and-patch group with 2 updates ([#52](https://github.com/Hakiba/Bistouclette/issues/52)) ([5877ae0](https://github.com/Hakiba/Bistouclette/commit/5877ae056503304d580ba9f8366ea0b8dd88e713))
+* **deps:** bump glob from 14.0.4 to 14.0.7 in /backend ([#56](https://github.com/Hakiba/Bistouclette/issues/56)) ([0209d5a](https://github.com/Hakiba/Bistouclette/commit/0209d5aecd8f1250b778ba646bdaf4c6858d050e))
+* **deps:** bump minimatch from 11.0.9 to 11.0.10 in /backend ([#62](https://github.com/Hakiba/Bistouclette/issues/62)) ([723bcaf](https://github.com/Hakiba/Bistouclette/commit/723bcaf4bf386ed4c96528191a201b60f947b20a))
+* **deps:** bump semver from 7.8.5 to 7.8.6 in /backend ([#70](https://github.com/Hakiba/Bistouclette/issues/70)) ([828dff6](https://github.com/Hakiba/Bistouclette/commit/828dff6f5ffb82527698c9466b0c34570f200ca0))
+* **deps:** bump the minor-and-patch group in /backend with 2 updates ([#54](https://github.com/Hakiba/Bistouclette/issues/54)) ([3646232](https://github.com/Hakiba/Bistouclette/commit/3646232b3bfc411df10b811a6d5e06c4878263c4))
+* **deps:** bump the minor-and-patch group in /backend with 4 updates ([#49](https://github.com/Hakiba/Bistouclette/issues/49)) ([108ffce](https://github.com/Hakiba/Bistouclette/commit/108ffce5e1df99f438ea624b72b526a8980abb7d))
+* **deps:** bump the minor-and-patch group in /backend with 4 updates ([#64](https://github.com/Hakiba/Bistouclette/issues/64)) ([82827cf](https://github.com/Hakiba/Bistouclette/commit/82827cfb4893ab6aa185e5f5bc688556f7066d7f))
+* **deps:** bump the minor-and-patch group in /backend with 5 updates ([#47](https://github.com/Hakiba/Bistouclette/issues/47)) ([2267ccb](https://github.com/Hakiba/Bistouclette/commit/2267ccbe508b288b63139f6d73bc5cc4cc2d0f2e))
+* **deps:** bump the minor-and-patch group in /backend with 5 updates ([#51](https://github.com/Hakiba/Bistouclette/issues/51)) ([d72d342](https://github.com/Hakiba/Bistouclette/commit/d72d34205f3b4efbb1b3cfb0972880826610c546))
+* **deps:** bump the minor-and-patch group in /backend with 5 updates ([#59](https://github.com/Hakiba/Bistouclette/issues/59)) ([4ab45cc](https://github.com/Hakiba/Bistouclette/commit/4ab45cccda92e650127dee5f754e3adafda4ed98))
+* **deps:** bump the minor-and-patch group in /backend with 6 updates ([#68](https://github.com/Hakiba/Bistouclette/issues/68)) ([b2a2c58](https://github.com/Hakiba/Bistouclette/commit/b2a2c58aaf27681c1bf31eafd546520df23a4aa4))
+* **deps:** bump the minor-and-patch group with 3 updates ([#55](https://github.com/Hakiba/Bistouclette/issues/55)) ([b651e59](https://github.com/Hakiba/Bistouclette/commit/b651e59a0076db5d47ff9c46eca5b473915c7350))
+* **deps:** bump the minor-and-patch group with 3 updates ([#65](https://github.com/Hakiba/Bistouclette/issues/65)) ([728f888](https://github.com/Hakiba/Bistouclette/commit/728f888a5bbb450a86cd047ffe42173bfb4e39c9))
+* **deps:** bump the minor-and-patch group with 4 updates ([#50](https://github.com/Hakiba/Bistouclette/issues/50)) ([22cd782](https://github.com/Hakiba/Bistouclette/commit/22cd7826ab44cfb9dfb1ece035c76778c32666bd))
+* **deps:** bump the minor-and-patch group with 5 updates ([#61](https://github.com/Hakiba/Bistouclette/issues/61)) ([07f0ab5](https://github.com/Hakiba/Bistouclette/commit/07f0ab5eef402139708da4566ef583c27ea07c68))
+* **deps:** bump the minor-and-patch group with 6 updates ([#48](https://github.com/Hakiba/Bistouclette/issues/48)) ([876ef4b](https://github.com/Hakiba/Bistouclette/commit/876ef4b78b007a855ad6304618b7a56cecb56c42))
+* **deps:** bump the minor-and-patch group with 6 updates ([#69](https://github.com/Hakiba/Bistouclette/issues/69)) ([25fb9d1](https://github.com/Hakiba/Bistouclette/commit/25fb9d14e71e592178dc4616124bc50643f3b6c6))
+
 ## [0.6.0](https://github.com/Hakiba/Bistouclette/compare/v0.5.0...v0.6.0) (2026-11-04)
 
 
