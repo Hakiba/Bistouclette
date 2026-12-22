@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/Hakiba/Bistouclette/compare/v0.9.0...v0.10.0) (2026-12-22)
+
+
+### Features
+
+* refondre le site public autour d'un design system ([#77](https://github.com/Hakiba/Bistouclette/issues/77)) ([15fe8e4](https://github.com/Hakiba/Bistouclette/commit/15fe8e4b428d8b1261d2dfec47bb5a43dcee069c))
+
 ## [0.9.0](https://github.com/Hakiba/Bistouclette/compare/v0.8.0...v0.9.0) (2026-12-22)
 
 
