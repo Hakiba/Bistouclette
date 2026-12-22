@@ -36,6 +36,9 @@ export const color = {
   turfLight: "#237246",
   success: "#0b6348",
   successSoft: "#dcf3e9",
+  /** Brouillon, dans l'administration. */
+  warning: "#7a4a00",
+  warningSoft: "#ffeccb",
   danger: "#a82334",
   dangerSoft: "#fbe5e7",
 } as const;
@@ -70,6 +73,8 @@ export const layout = {
   gutter: "20px",
   /** Hauteur de la barre de navigation du bas, sur téléphone. */
   dock: "58px",
+  /** Largeur du menu de l'administration, sur ordinateur. */
+  sidebar: "216px",
 } as const;
 
 /*

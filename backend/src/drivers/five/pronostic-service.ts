@@ -268,8 +268,6 @@ export async function saveMatch(
 
   const kickoffAt = parseKickoff(input.kickoffAt)
   const status: MatchStatus = isMatchStatus(input.status) ? input.status : 'scheduled'
-  const scoreHome = parseOptionalScore(input.scoreHome, 'domicile')
-  const scoreAway = parseOptionalScore(input.scoreAway, 'extérieur')
   const coefficientInput = input.coefficient
   const summary = input.summary === undefined ? undefined : assertSummaryIsValid(input.summary)
   const id = String(input.id || '').trim()
@@ -285,6 +283,16 @@ export async function saveMatch(
       coefficientInput === undefined
         ? existing?.coefficient || 1
         : assertCoefficientIsValid(coefficientInput)
+
+    // Corriger le lieu d'un match terminé ne doit pas effacer son résultat.
+    const keepsScore =
+      status === 'finished' && input.scoreHome === undefined && input.scoreAway === undefined
+    const scoreHome = keepsScore
+      ? (existing?.scoreHome ?? null)
+      : parseOptionalScore(input.scoreHome, 'domicile')
+    const scoreAway = keepsScore
+      ? (existing?.scoreAway ?? null)
+      : parseOptionalScore(input.scoreAway, 'extérieur')
 
     const record: MatchRecord = {
       id: existing?.id || `match-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,

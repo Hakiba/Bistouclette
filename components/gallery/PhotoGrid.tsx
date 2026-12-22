@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import { Lightbox, Photo, desktop, radius, type ViewerImage } from "../ds";
 
@@ -54,12 +54,10 @@ interface PhotoGridProps {
   images: ViewerImage[];
   /** Première photo en grand. */
   lead?: boolean;
-  /** Boutons sous chaque photo, pour l'administration. */
-  actions?: (index: number) => ReactNode;
 }
 
 /** Photos cliquables : chacune s'ouvre en grand et on passe de l'une à l'autre. */
-export function PhotoGrid({ images, lead = false, actions }: PhotoGridProps) {
+export function PhotoGrid({ images, lead = false }: PhotoGridProps) {
   const [opened, setOpened] = useState<number | null>(null);
 
   return (
@@ -75,7 +73,6 @@ export function PhotoGrid({ images, lead = false, actions }: PhotoGridProps) {
             >
               <Photo src={image.src} alt='' loading='lazy' />
             </button>
-            {actions?.(index)}
           </div>
         ))}
       </Grid>

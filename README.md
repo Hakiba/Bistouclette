@@ -20,8 +20,8 @@ backend/          API + serveur HTTP Fastify (MySQL / MariaDB)
 lib/              client HTTP et types partagés du front
 components/ds/    design system du site public : couleurs, textes, boutons, maillots…
 components/site/  en-tête, barre du bas, pied de page et mise en page des pages
-components/       sections par page (home, velo, foot, gallery) et briques de l'admin
-                  (admin/, ui.tsx, SiteShell, ConfirmDialog)
+components/       sections par page (home, velo, foot, gallery) et administration
+                  (admin/)
 ```
 
 Le front est **entièrement statique** : il n'y a plus de routes API Next. Toutes
@@ -54,7 +54,8 @@ Les pages assemblent des composants, elles ne portent pas de style :
   `lib/club.ts`. Tant que `contactEmail` est vide, les liens pour écrire au club
   ne s'affichent pas.
 
-L'administration garde pour l'instant son ancien style (`components/ui.tsx`).
+L'administration utilise les mêmes composants, dans son propre cadre
+(`components/admin/AdminLayout.tsx`).
 
 ## Développement
 
@@ -170,12 +171,19 @@ par un port de persistance, ce qui permet de le tester sans serveur ni base de d
 
 | Page | Rôle |
 | --- | --- |
-| `/admin` | vue d'ensemble : ce qui reste à faire |
-| `/admin/prono` | matchs, résultats, pronostics, classement et joueurs |
-| `/admin/velo` | éditions de la page vélo |
+| `/admin` | résultats à saisir, brouillons à publier et raccourcis |
+| `/admin/matchs` | matchs, scores, résumés, photos de match et pronostics |
+| `/admin/joueurs` | comptes et statistiques |
+| `/admin/velo` | éditions de la page vélo et parcours GPX |
+| `/admin/photos` | albums photo |
 
-Une nouvelle section se déclare dans `components/admin/AdminShell.tsx`, qui porte
-la navigation et le contrôle d'accès.
+- Une page s'exporte avec `adminPage(...)`, qui réserve l'accès, et se compose dans
+  `AdminLayout`. Une nouvelle section s'ajoute à la liste `NAV` de ce fichier.
+- Sur téléphone, le menu est en bas et les boutons d'enregistrement restent sous
+  le pouce ; sur ordinateur ils passent à gauche et en haut.
+- Les données communes aux pages (`lib/admin.ts`) sont gardées d'une page à l'autre
+  et relues à chaque arrivée.
+- `useUnsavedGuard` prévient avant de quitter une saisie non enregistrée.
 
 ## Les éditions vélo
 
@@ -187,13 +195,13 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
   une liste ordonnée de blocs prédéfinis. Enregistrer une édition publiée la
   met en ligne immédiatement.
 - L'édition 2023 est la page d'origine du site. Son contenu reste dans le code
-  (`backend/src/domain/velo/edition-2023.ts`) : le lien « Rétablir la page
-  d'origine » la remet en ligne même si elle a été modifiée ou supprimée.
+  (`backend/src/domain/velo/edition-2023.ts`) : le lien « Rétablir l'édition
+  2023 d'origine » la remet en ligne même si elle a été modifiée ou supprimée.
 - Le format des blocs est validé dans
   [`backend/src/domain/velo/edition.ts`](./backend/src/domain/velo/edition.ts).
   Pour ajouter un type de bloc, compléter aussi `lib/velo.ts`,
-  `components/velo/EditionView.tsx`, `components/velo/BlockFields.tsx` et
-  `components/velo/BlockIcon.tsx`.
+  `components/velo/EditionView.tsx`, puis `BlockFields.tsx` et `BlockIcon.tsx`
+  dans `components/admin/velo/`.
 - Les photos sont réduites à 1920 px et converties en JPEG dans le navigateur.
   Photos et GPX sont stockés dans `backend/uploads/` (ou `UPLOAD_DIR`), que le
   déploiement ne touche pas. **Ce dossier n'est pas dans Git : il doit être
@@ -203,17 +211,25 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
 
 ### La carte du parcours
 
-La carte et les profils d'étapes viennent d'un tracé préparé à l'avance dans
-`lib/tracks/`, avec son fond de relief dans `public/tracks/`. Seul le parcours 2023
-en a un. Les autres GPX s'affichent avec leur image et le bouton de
-téléchargement.
+Un admin importe un ou plusieurs fichiers GPX depuis le bloc « Parcours ». Tout
+est calculé dans son navigateur, sans compte ni clé :
+
+- `lib/gpx.ts` lit le fichier et met plusieurs GPX bout à bout ;
+- `lib/relief.ts` dessine le relief à partir des
+  [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), des altitudes
+  publiques. Elles servent aussi au profil quand le GPX n'a pas d'altitude ;
+- `lib/tracks/build.ts` découpe les étapes, place les noms et prépare les profils.
+
+Le parcours obtenu est enregistré avec son bloc, et son fond de carte avec les
+photos : la page publique n'appelle aucun service de cartes. Le parcours 2023
+est livré avec le site (`lib/tracks/` et `public/tracks/`) ; il est remplacé dès
+qu'un admin enregistre le sien. L'accueil montre toujours celui de 2023.
 
 ## Les albums photo du foot
 
-La page `/foot` affiche des albums que tout le monde peut consulter. Un admin y
-crée, renomme et supprime les albums, ajoute des photos et choisit la
-couverture, directement sur la page. Un album peut être rattaché à un match : ses photos
-s'affichent alors sur la page du match. Les fichiers sont dans le même dossier que
+La page `/foot` affiche des albums que tout le monde peut consulter. Un admin les
+gère dans `/admin/photos`. Les photos d'un match s'ajoutent depuis sa fiche, dans
+`/admin/matchs` : elles s'affichent sur la page du match. Les fichiers sont dans le même dossier que
 ceux des éditions vélo (`backend/uploads/`), et sont supprimés avec leur photo ou
 leur album.
 

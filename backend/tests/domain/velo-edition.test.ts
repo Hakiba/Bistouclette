@@ -69,3 +69,47 @@ test('une section de cartes peut porter une photo, facultative', () => {
   const [withPhoto] = parseEdition(edition([{ ...cards, image: { src: '/dos.png' } }])).blocks
   assert.deepEqual('image' in withPhoto && withPhoto.image, { src: '/dos.png', alt: '' })
 })
+
+const track = {
+  title: 'Deux étapes',
+  relief: `/api/velo/media/${'b'.repeat(40)}.jpg`,
+  size: [1880, 1160],
+  focus: [100, 0, 983, 1160],
+  stages: [
+    {
+      from: 'A',
+      to: 'B',
+      start: 0,
+      distance: 12,
+      highest: 800,
+      path: 'M1 2L3 4M5 6L7 8',
+      badge: [3, 4],
+      profile: [400, 800],
+    },
+  ],
+  places: [
+    { name: 'A', kind: 'town', x: 1, y: 2, dx: 0, dy: -20, anchor: 'end', at: [45.7, 3.08] },
+  ],
+}
+const route = (changes = {}) => ({
+  id: 'r',
+  type: 'route',
+  title: '',
+  track: { ...track, ...changes },
+})
+
+test('la carte d’un parcours est conservée, et son relief compte comme fichier utilisé', () => {
+  const { blocks } = parseEdition(edition([route()]))
+  assert.deepEqual('track' in blocks[0] && blocks[0].track, track)
+  assert.deepEqual(mediaNames(blocks), [`${'b'.repeat(40)}.jpg`])
+  assert.equal(firstImage(blocks), track.relief)
+})
+
+test('une carte de parcours illisible est refusée', () => {
+  const stage = track.stages[0]
+  assert.throws(() => parseEdition(edition([route({ relief: 'https://exemple.fr/a.jpg' })])))
+  assert.throws(() => parseEdition(edition([route({ stages: [] })])), /aucune étape/)
+  assert.throws(() => parseEdition(edition([route({ stages: [{ ...stage, path: 'url(#a)' }] })])))
+  assert.throws(() => parseEdition(edition([route({ stages: [{ ...stage, distance: null }] })])))
+  assert.throws(() => parseEdition(edition([route({ size: [1, 'x'] })])), /illisible/)
+})

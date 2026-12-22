@@ -1,5 +1,7 @@
 import { API_BASE, api } from "./api";
 import { toJpeg } from "./images";
+import { plural } from "./text";
+import { findTrack, type Track } from "./tracks";
 
 /*
 |--------------------------------------------------------------------------
@@ -28,7 +30,14 @@ export type EditionBlock = { id: string } & (
   | { type: "gallery"; title: string; images: EditionImage[] }
   | { type: "media"; title: string; text: string; image: EditionImage | null; side: "left" | "right" }
   | { type: "cards"; title: string; image?: EditionImage | null; items: { title: string; text: string }[] }
-  | { type: "route"; title: string; image: EditionImage | null; gpx: { src: string; name: string } | null }
+  | {
+      type: "route";
+      title: string;
+      image: EditionImage | null;
+      gpx: { src: string; name: string } | null;
+      /** Carte préparée à partir du GPX. */
+      track?: Track | null;
+    }
 );
 
 export type BlockType = EditionBlock["type"];
@@ -52,7 +61,7 @@ export const BLOCK_LABEL: Record<BlockType, string> = {
   media: "Texte et photo",
   gallery: "Photos",
   cards: "Cartes",
-  route: "Parcours GPX",
+  route: "Parcours",
 };
 
 export function createBlock(type: BlockType): EditionBlock {
@@ -76,7 +85,7 @@ export function createBlock(type: BlockType): EditionBlock {
     case "cards":
       return { id, type, title: "", image: null, items: [{ title: "", text: "" }] };
     case "route":
-      return { id, type, title: "Le parcours", image: null, gpx: null };
+      return { id, type, title: "Le parcours", image: null, gpx: null, track: null };
   }
 }
 
@@ -89,6 +98,13 @@ export const BLOCK_HELP: Record<BlockType, string> = {
   cards: "Plusieurs encadrés côte à côte",
   route: "Carte du parcours et fichier à télécharger",
 };
+
+/** Parcours à dessiner sur le relief, s'il a été préparé. */
+export const trackOf = (block: EditionBlock): Track | null =>
+  block.type === "route" ? (block.track ?? findTrack(block.gpx?.src)) : null;
+
+export const trackLength = (track: Track): number =>
+  Math.round(track.stages.reduce((sum, stage) => sum + stage.distance, 0));
 
 /** Un bloc sans contenu n'apparaît pas sur la page publique. */
 export function isBlockEmpty(block: EditionBlock): boolean {
@@ -112,18 +128,22 @@ export function isBlockEmpty(block: EditionBlock): boolean {
 /** Résumé d'une ligne, pour reconnaître un bloc replié. */
 export function blockSummary(block: EditionBlock): string {
   if (isBlockEmpty(block)) {
-    return "Vide : n’apparaîtra pas sur la page";
+    return "Vide, n’apparaît pas sur la page";
   }
 
   switch (block.type) {
     case "stats":
-      return block.items.map((item) => item.value).filter(Boolean).join(" · ");
+      return block.items.map((item) => item.value).filter(Boolean).join(", ");
     case "gallery":
-      return `${block.title ? `${block.title} · ` : ""}${block.images.length} photo${block.images.length > 1 ? "s" : ""}`;
+      return `${block.title ? `${block.title}, ` : ""}${plural(block.images.length, "photo")}`;
     case "cards":
-      return block.title || block.items.map((item) => item.title).filter(Boolean).join(" · ");
-    case "route":
-      return block.gpx?.name ?? block.title;
+      return block.title || block.items.map((item) => item.title).filter(Boolean).join(", ");
+    case "route": {
+      const track = trackOf(block);
+      return track
+        ? `${plural(track.stages.length, "étape")}, ${trackLength(track)} km`
+        : (block.gpx?.name ?? block.title);
+    }
     default:
       return block.title || block.text || "Photo";
   }
@@ -171,14 +191,16 @@ export const veloApi = {
   remove: (id: number) => api.delete<{ message: string }>(`/admin/velo/editions/${id}`),
 };
 
+const uploadMedia = async (file: Blob) => (await api.post<{ src: string }>("/admin/velo/media", file)).src;
+
 export async function uploadPhoto(file: File): Promise<EditionImage> {
-  const { src } = await api.post<{ src: string }>("/admin/velo/media", await toJpeg(file));
-  return { src, alt: "" };
+  return { src: await uploadMedia(await toJpeg(file)), alt: "" };
 }
 
-export async function uploadGpx(file: File): Promise<{ src: string; name: string }> {
+/** Fond de carte dessiné par l'administration, déjà en JPEG. */
+export const uploadRelief = (image: Blob) => uploadMedia(image);
+
+export async function uploadGpx(file: Blob, name: string): Promise<{ src: string; name: string }> {
   // Le type annoncé par le système varie (souvent vide) : on impose le bon.
-  const body = new Blob([file], { type: "application/gpx+xml" });
-  const { src } = await api.post<{ src: string }>("/admin/velo/media", body);
-  return { src, name: file.name };
+  return { src: await uploadMedia(new Blob([file], { type: "application/gpx+xml" })), name };
 }

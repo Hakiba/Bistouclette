@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { formatNumber } from "../../lib/text";
 import type { Track } from "../../lib/tracks";
 import { JERSEY_COLORS, Jersey, TeamName, color, desktop, font, stageColor } from "../ds";
 
@@ -59,7 +60,6 @@ const Grid = styled.ol`
 `;
 
 /** Espace insécable ordinaire : l'espace fine de Barlow Condensed ne se voit pas. */
-const meters = (value: number) => new Intl.NumberFormat("fr-FR").format(value).replace(/\s/g, "\u00a0");
 
 /** Une étape par colonne. Les profils partagent la même échelle : on peut les comparer. */
 export function Stages({ track }: { track: Track }) {
@@ -102,7 +102,7 @@ export function Stages({ track }: { track: Track }) {
               </div>
               <div>
                 <dt>Point haut</dt>
-                <dd>{meters(highest)} m</dd>
+                <dd>{formatNumber(highest)} m</dd>
               </div>
             </dl>
           </li>

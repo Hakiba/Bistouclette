@@ -8,8 +8,7 @@ export const GlobalStyle = createGlobalStyle`
     ${layoutSteps("@media")};
   }
 
-  /* « html body » : passe devant le fond dégradé que l'administration garde encore. */
-  html body {
+  body {
     background: ${color.surface};
     color: ${color.ink};
     font: 400 17px/1.55 ${font.body};

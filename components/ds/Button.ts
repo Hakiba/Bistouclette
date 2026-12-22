@@ -75,3 +75,31 @@ export const TextLink = styled.a`
     cursor: not-allowed;
   }
 `;
+
+/** Bouton réduit à un signe ; `aria-label` obligatoire. */
+export const IconButton = styled.button`
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: ${radius.sm};
+  background: none;
+  color: ${color.ink};
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${color.skySoft};
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+`;

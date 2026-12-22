@@ -1,3 +1,4 @@
+import type { LatLon } from "../gpx";
 import track2023 from "./bistouclette-2023.json";
 
 /*
@@ -5,15 +6,18 @@ import track2023 from "./bistouclette-2023.json";
 | Parcours dessinés sur le relief
 |--------------------------------------------------------------------------
 |
-| Un parcours est préparé à partir du fichier GPX : étapes simplifiées, profils
-| d'altitude et image du relief. Les coordonnées sont en pixels de cette image.
-| Un GPX qui n'est pas dans cette liste s'affiche avec sa photo de carte.
+| Un parcours est préparé à partir du fichier GPX (`build.ts`) : étapes
+| simplifiées, profils d'altitude et image du relief. Les coordonnées sont en
+| pixels de cette image. L'administration enregistre le parcours avec son bloc ;
+| celui de 2023 est livré avec le site.
 |
 */
 
 export type TrackStage = {
   from: string;
   to: string;
+  /** Kilomètre du départ, pour retrouver la coupe en rouvrant le fichier. */
+  start?: number;
   /** Kilomètres. */
   distance: number;
   /** Point le plus haut, en mètres. */
@@ -35,6 +39,8 @@ export type TrackPlace = {
   dx: number;
   dy: number;
   anchor: "start" | "middle" | "end";
+  /** Latitude et longitude. */
+  at: LatLon;
 };
 
 export type Track = {
@@ -48,7 +54,7 @@ export type Track = {
 };
 
 const TRACKS: Record<string, Track> = {
-  "/BISTOUCLETTE_2023.gpx": track2023 as Track,
+  "/BISTOUCLETTE_2023.gpx": track2023 as unknown as Track,
 };
 
 export const TRACK_2023 = TRACKS["/BISTOUCLETTE_2023.gpx"];
