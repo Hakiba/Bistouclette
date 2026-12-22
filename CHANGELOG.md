@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/Hakiba/Bistouclette/compare/v0.10.0...v0.11.0) (2026-12-22)
+
+
+### Features
+
+* **admin:** refonte de l'administration et import des parcours GPX ([#79](https://github.com/Hakiba/Bistouclette/issues/79)) ([702a640](https://github.com/Hakiba/Bistouclette/commit/702a64011780f815e60a34c91f944e096b6584c3))
+
+
+### Bug Fixes
+
+* ne plus rogner les photos sur grand écran ([#80](https://github.com/Hakiba/Bistouclette/issues/80)) ([9330b42](https://github.com/Hakiba/Bistouclette/commit/9330b42d7ab21e2c0a2f67976a5ac10f4f80bed3))
+
 ## [0.10.0](https://github.com/Hakiba/Bistouclette/compare/v0.9.0...v0.10.0) (2026-12-22)
 
 
