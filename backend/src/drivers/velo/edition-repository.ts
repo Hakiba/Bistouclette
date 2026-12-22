@@ -113,6 +113,13 @@ export async function updateEdition(id: number, input: EditionInput): Promise<Ed
   return findEdition(id)
 }
 
+/** Remet la page d'origine, qu'elle ait été modifiée, dépubliée ou supprimée. */
+export async function restoreEdition2023(): Promise<Edition> {
+  const editions = await listEditions(false)
+  const existing = editions.find((edition) => edition.year === EDITION_2023.year)
+  return existing ? updateEdition(existing.id, EDITION_2023) : createEdition(EDITION_2023)
+}
+
 export async function deleteEdition(id: number): Promise<Edition> {
   const edition = await findEdition(id)
   await Database.rawQuery('DELETE FROM velo_editions WHERE id = ?', [id])

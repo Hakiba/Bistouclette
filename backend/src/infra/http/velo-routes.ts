@@ -78,6 +78,10 @@ export async function registerVeloRoutes(
       const edition = await Editions.createEdition(parseEdition(request.body))
       return reply.code(201).send({ message: `Édition ${edition.year} créée.`, edition })
     })
+    app.post('/api/admin/velo/restore-2023', admin, async () => {
+      const edition = await Editions.restoreEdition2023()
+      return { message: 'Édition 2023 d’origine rétablie et publiée.', edition }
+    })
     app.put('/api/admin/velo/editions/:id', admin, async (request) => {
       const edition = await Editions.updateEdition(editionId(request), parseEdition(request.body))
       return { message: `Édition ${edition.year} enregistrée.`, edition }

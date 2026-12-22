@@ -108,7 +108,7 @@ const SaveBar = styled(Section)`
 `;
 
 type Feedback = { tone: "success" | "danger"; message: string } | null;
-type Confirmation = { kind: "leave" } | { kind: "delete"; edition: EditionSummary } | null;
+type Confirmation = { kind: "leave" } | { kind: "restore" } | { kind: "delete"; edition: EditionSummary } | null;
 
 function move<T>(items: T[], index: number, offset: number): T[] {
   const next = items.slice();
@@ -538,6 +538,41 @@ export default function EditionEditor() {
       }
     });
 
+  const restore = () =>
+    run(async () => {
+      try {
+        const { message } = await veloApi.restore2023();
+        setFeedback({ tone: "success", message });
+        await load();
+      } finally {
+        setConfirmation(null);
+      }
+    });
+
+  const confirmCopy = {
+    leave: {
+      title: "Quitter sans enregistrer ?",
+      message: "Les modifications non enregistrées seront perdues.",
+      label: "Quitter",
+      action: () => open(null),
+    },
+    restore: {
+      title: "Rétablir l’édition 2023 d’origine ?",
+      message: "La page d’origine sera remise en ligne. Les modifications faites depuis sur l’édition 2023 seront perdues.",
+      label: "Rétablir",
+      action: restore,
+    },
+    delete: {
+      title: "Supprimer cette édition ?",
+      message:
+        confirmation?.kind === "delete"
+          ? `« ${confirmation.edition.title} » sera supprimée. Cette action est définitive.`
+          : "",
+      label: "Supprimer",
+      action: () => confirmation?.kind === "delete" && remove(confirmation.edition),
+    },
+  }[confirmation?.kind ?? "leave"];
+
   const createEdition = () => {
     // Première année libre, à partir de l'année en cours.
     let year = new Date().getFullYear();
@@ -559,15 +594,11 @@ export default function EditionEditor() {
   const dialog = (
     <ConfirmDialog
       open={confirmation !== null}
-      title={confirmation?.kind === "delete" ? "Supprimer cette édition ?" : "Quitter sans enregistrer ?"}
-      message={
-        confirmation?.kind === "delete"
-          ? `« ${confirmation.edition.title} » sera supprimée. Cette action est définitive.`
-          : "Les modifications non enregistrées seront perdues."
-      }
-      confirmLabel={confirmation?.kind === "delete" ? "Supprimer" : "Quitter"}
+      title={confirmCopy.title}
+      message={confirmCopy.message}
+      confirmLabel={confirmCopy.label}
       busy={busy}
-      onConfirm={() => (confirmation?.kind === "delete" ? remove(confirmation.edition) : open(null))}
+      onConfirm={confirmCopy.action}
       onCancel={() => setConfirmation(null)}
     />
   );
@@ -585,6 +616,14 @@ export default function EditionEditor() {
             <ButtonRow>
               <Button type='button' onClick={createEdition} disabled={locked || editions === null}>
                 Nouvelle édition
+              </Button>
+              <Button
+                type='button'
+                $variant='secondary'
+                onClick={() => setConfirmation({ kind: "restore" })}
+                disabled={locked || editions === null}
+              >
+                Rétablir l’édition 2023 d’origine
               </Button>
             </ButtonRow>
             {editions === null && (

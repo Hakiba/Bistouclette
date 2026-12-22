@@ -144,6 +144,9 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
 - Une édition a une année (unique), un titre, un statut (brouillon ou publiée) et
   une liste ordonnée de blocs prédéfinis. Enregistrer une édition publiée la
   met en ligne immédiatement.
+- L'édition 2023 est la page d'origine du site. Son contenu reste dans le code
+  (`backend/src/domain/velo/edition-2023.ts`) : le bouton « Rétablir l'édition
+  2023 d'origine » la remet en ligne même si elle a été modifiée ou supprimée.
 - Le format des blocs est validé dans
   [`backend/src/domain/velo/edition.ts`](./backend/src/domain/velo/edition.ts).
   Pour ajouter un type de bloc, compléter aussi `lib/velo.ts`,
@@ -180,6 +183,7 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
 | `GET` | `/api/admin/players` | admin | comptes et statistiques |
 | `GET` `POST` | `/api/admin/velo/editions` | admin | liste / crée une édition |
 | `GET` `PUT` `DELETE` | `/api/admin/velo/editions/:id` | admin | lit / met à jour / supprime |
+| `POST` | `/api/admin/velo/restore-2023` | admin | rétablit et publie l'édition 2023 d'origine |
 | `POST` | `/api/admin/velo/media` | admin | envoie une photo JPEG ou un GPX (10 Mo maximum) |
 
 L'authentification utilise un jeton opaque transmis dans l'en-tête

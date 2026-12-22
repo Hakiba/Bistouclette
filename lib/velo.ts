@@ -106,6 +106,7 @@ export const veloApi = {
     id === null
       ? api.post<{ message: string; edition: Edition }>("/admin/velo/editions", input)
       : api.put<{ message: string; edition: Edition }>(`/admin/velo/editions/${id}`, input),
+  restore2023: () => api.post<{ message: string; edition: Edition }>("/admin/velo/restore-2023"),
   remove: (id: number) => api.delete<{ message: string }>(`/admin/velo/editions/${id}`),
 };
 
