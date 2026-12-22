@@ -72,8 +72,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     Object.assign(headers, header);
   }
 
+  // Un fichier part tel quel, avec son propre type ; le reste est du JSON.
+  const isFile = body instanceof Blob;
+
   if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
+    headers["Content-Type"] = isFile ? body.type : "application/json";
   }
 
   let response: Response;
@@ -82,7 +85,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Serveur injoignable. Réessaie dans un instant.", "NETWORK_ERROR");
