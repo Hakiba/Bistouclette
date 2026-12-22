@@ -9,7 +9,8 @@ import UserCookie from "../utils/UserCookie";
 const navItems = [
   { label: "Accueil", href: "/" },
   { label: "Vélo", href: "/velo" },
-  { label: "BistouProno", href: "/five" },
+  { label: "Foot", href: "/foot" },
+  { label: "BistouProno", href: "/prono" },
 ];
 
 /** Gouttière horizontale commune à l'en-tête, au contenu et au pied de page. */

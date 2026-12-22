@@ -33,7 +33,12 @@ export type EditionBlock = { id: string } & (
       image: EditionImage | null
       side: 'left' | 'right'
     }
-  | { type: 'cards'; title: string; items: { title: string; text: string }[] }
+  | {
+      type: 'cards'
+      title: string
+      image: EditionImage | null
+      items: { title: string; text: string }[]
+    }
   | {
       type: 'route'
       title: string
@@ -179,6 +184,7 @@ function block(value: unknown): EditionBlock {
         id,
         type: 'cards',
         title,
+        image: image(raw.image),
         items: list(raw.items, 'cartes', LIMITS.items).map((value) => {
           const item = record(value)
           return {

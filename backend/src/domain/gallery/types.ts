@@ -6,10 +6,12 @@ export type Album = {
   section: GallerySection
   title: string
   coverPhotoId: number | null
+  /** Match du Five raconté par l'album ; `null` pour un album libre. */
+  matchId: string | null
   createdAt: Date
 }
 
-export type NewAlbum = Pick<Album, 'section' | 'title'>
+export type NewAlbum = Pick<Album, 'section' | 'title'> & Partial<Pick<Album, 'matchId'>>
 
 /** Modifications d'un album : seuls les champs présents changent (`null` = couverture par défaut). */
 export type AlbumChanges = Partial<Pick<Album, 'title' | 'coverPhotoId'>>

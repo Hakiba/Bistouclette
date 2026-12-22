@@ -30,3 +30,25 @@ test('refuse une section inconnue sans rien enregistrer', async () => {
   })
   assert.equal(repository.albums.length, 0)
 })
+
+test('rattache un album de foot à un match', async () => {
+  const album = await new CreateAlbum(new InMemoryGalleryRepository()).execute({
+    section: 'five',
+    title: 'Ball Lovers – AS Sancy',
+    matchId: 'match-1-abc',
+  })
+
+  assert.equal(album.matchId, 'match-1-abc')
+})
+
+test('refuse un match mal formé, ou sur un album vélo', async () => {
+  const createAlbum = new CreateAlbum(new InMemoryGalleryRepository())
+
+  for (const input of [
+    { section: 'five', title: 'Finale', matchId: '../secret' },
+    { section: 'five', title: 'Finale', matchId: 12 },
+    { section: 'velo', title: 'Ventoux', matchId: 'match-1-abc' },
+  ]) {
+    await assert.rejects(createAlbum.execute(input), { code: 'ALBUM_MATCH_INVALID' })
+  }
+})

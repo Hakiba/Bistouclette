@@ -23,6 +23,8 @@ export const SCORING = {
   maxGoals: 30,
   /** Coefficient maximal d'un match. */
   maxCoefficient: 100,
+  /** Longueur maximale du résumé d'un match. */
+  maxSummaryLength: 5000,
 } as const
 
 export type Outcome = 'home' | 'draw' | 'away'
@@ -66,6 +68,20 @@ export function assertCoefficientIsValid(rawCoefficient: unknown): number {
   }
 
   return coefficient
+}
+
+/** Récit du match : facultatif, en texte simple. */
+export function assertSummaryIsValid(value: unknown): string {
+  const summary = String(value ?? '').trim()
+
+  if (summary.length > SCORING.maxSummaryLength) {
+    throw new PronosticError(
+      'SUMMARY_TOO_LONG',
+      `Le résumé ne doit pas dépasser ${SCORING.maxSummaryLength} caractères.`
+    )
+  }
+
+  return summary
 }
 
 /** Issue d'une rencontre à partir d'un score. */

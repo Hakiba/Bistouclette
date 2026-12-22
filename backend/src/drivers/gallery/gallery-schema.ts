@@ -21,11 +21,21 @@ async function createTables() {
       section VARCHAR(16) NOT NULL,
       title VARCHAR(255) NOT NULL,
       cover_photo_id INT NULL,
+      match_id VARCHAR(64) NULL,
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       INDEX gallery_albums_section_index (section)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `)
+
+  // Bases créées avant les albums de match : la colonne est ajoutée une fois.
+  const [columns] = await Database.rawQuery(
+    `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'gallery_albums' AND COLUMN_NAME = 'match_id'`
+  )
+  if ((columns as unknown[]).length === 0) {
+    await Database.rawQuery('ALTER TABLE gallery_albums ADD COLUMN match_id VARCHAR(64) NULL')
+  }
 
   // La suppression d'un album efface ses lignes ici, mais pas les fichiers sur disque :
   // c'est au cas d'usage de les retirer via FileStorage.

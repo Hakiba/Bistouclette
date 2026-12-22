@@ -4,6 +4,7 @@ import type {
   FastifyRequest,
   onRequestAsyncHookHandler,
 } from 'fastify'
+import type { CreateAlbumInput } from 'App/application/use-cases/create-album.use-case'
 import type { UpdateAlbumInput } from 'App/application/use-cases/update-album.use-case'
 import { GalleryError, detectImageType } from 'App/domain/gallery/gallery-rules'
 import { MAX_MEDIA_BYTES } from 'App/drivers/velo/media-storage'
@@ -106,9 +107,9 @@ export async function registerGalleryRoutes(
       { onRequest: guards.requireAdmin },
       async (request, reply) => {
         try {
-          const { section, title } = (request.body ?? {}) as { section?: unknown; title?: unknown }
+          const { section, title, matchId } = (request.body ?? {}) as Partial<CreateAlbumInput>
           const gallery = await useCases()
-          const album = await gallery.createAlbum.execute({ section, title })
+          const album = await gallery.createAlbum.execute({ section, title, matchId })
           return reply.code(201).send({ message: 'Album créé.', album: serializeAlbum(album) })
         } catch (cause) {
           return sendGalleryError(reply, cause)

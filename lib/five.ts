@@ -22,6 +22,8 @@ export interface Match {
   home: string;
   away: string;
   venue: string;
+  /** Récit du match, vide tant que personne ne l'a écrit. */
+  summary: string;
   coefficient: number;
   status: MatchStatus;
   score: { home: number; away: number } | null;
@@ -85,6 +87,19 @@ export interface FivePayload {
   me: PlayerContext | null;
 }
 
+/** Un match et ce que chacun avait annoncé ; vide tant que le match n'est pas terminé. */
+export interface MatchPage {
+  match: Match;
+  pronostics: {
+    userId: number;
+    player: string;
+    scoreHome: number;
+    scoreAway: number;
+    points: number | null;
+    grade: Grade | null;
+  }[];
+}
+
 export interface AdminPlayer {
   id: number;
   username: string;
@@ -129,6 +144,7 @@ export interface MatchFormPayload {
 
 export const fiveApi = {
   page: () => api.get<FivePayload>("/five", "optional"),
+  match: (id: string) => api.get<MatchPage>(`/five/matches/${encodeURIComponent(id)}`),
   me: () => api.get<PlayerContext>("/five/me", "required"),
   savePronostic: (input: { matchId: string; scoreHome: number; scoreAway: number }) =>
     api.post<{ message: string; pronostic: Pronostic; me: PlayerContext }>("/five/pronostics", input),
@@ -167,6 +183,20 @@ const timeFormatter = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute
 export function formatDate(iso: string): string {
   return dateFormatter.format(new Date(iso));
 }
+
+/** « jeudi 7 janvier », pour une phrase. */
+export function formatLongDate(iso: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+}
+
+/** « jeudi 7 janvier à 20h30 ». */
+export function formatLongKickoff(iso: string): string {
+  return `${formatLongDate(iso)} à\u00a0${formatTime(iso)}`;
+}
+
+export const formatScore = (score: { home: number; away: number }) => `${score.home}\u00a0–\u00a0${score.away}`;
+
+export const matchTitle = (match: Pick<Match, "home" | "away">) => `${match.home} – ${match.away}`;
 
 export function formatTime(iso: string): string {
   return timeFormatter.format(new Date(iso)).replace(":", "h");

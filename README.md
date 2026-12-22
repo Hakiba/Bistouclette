@@ -18,12 +18,41 @@ backend/          API + serveur HTTP Fastify (MySQL / MariaDB)
   src/utils/      utilitaires partagés
   tests/          tests regroupés par responsabilité
 lib/              client HTTP et types partagés du front
-components/       briques d'interface communes (ui.tsx, SiteShell, ConfirmDialog)
+components/ds/    design system du site public : couleurs, textes, boutons, maillots…
+components/site/  en-tête, barre du bas, pied de page et mise en page des pages
+components/       sections par page (home, velo, foot, gallery) et briques de l'admin
+                  (admin/, ui.tsx, SiteShell, ConfirmDialog)
 ```
 
 Le front est **entièrement statique** : il n'y a plus de routes API Next. Toutes
 les données passent par `/api/*`, servi par Fastify, qui sert aussi les pages
 exportées.
+
+## Le site public
+
+| Page | Rôle |
+| --- | --- |
+| `/` | accueil : prochain match, escapade 2023, équipe, adhésion |
+| `/velo` | édition vélo publiée, carte du parcours et étapes |
+| `/foot` | équipe, prochain match, matchs joués et albums |
+| `/foot/match?id=…` | un match : score, résumé, photos et pronostics une fois joué |
+| `/foot/album?id=…` | un album photo |
+| `/prono` | BistouProno, avec `?vue=resultats` et `?vue=classement` |
+| `/five` | ancienne adresse, redirige vers `/prono` |
+
+Les pages assemblent des composants, elles ne portent pas de style :
+
+- Couleurs, tailles et espacements viennent de `components/ds/tokens.ts`. Un
+  nouvel élément commun s'ajoute dans `components/ds/`, pas dans une page.
+- Le style est écrit pour le téléphone, puis élargi avec `desktop` (à partir de
+  761 px de large). Ce qui se touche fait au moins 44 px de haut.
+- Une page qui lit son adresse passe par `lib/useQuery.ts` : le HTML exporté
+  ne connaît pas les paramètres.
+- Le nom du club, le lien HelloAsso et l'adresse de contact sont dans
+  `lib/club.ts`. Tant que `contactEmail` est vide, les liens pour écrire au club
+  ne s'affichent pas.
+
+L'administration garde pour l'instant son ancien style (`components/ui.tsx`).
 
 ## Développement
 
@@ -170,11 +199,19 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
   aucune autre édition ne l'utilise ; un fichier envoyé sans enregistrer reste
   sur le disque.
 
+### La carte du parcours
+
+La carte et les profils d'étapes viennent d'un tracé préparé à l'avance dans
+`lib/tracks/`, avec son fond de relief dans `public/tracks/`. Seul le parcours 2023
+en a un. Les autres GPX s'affichent avec leur image et le bouton de
+téléchargement.
+
 ## Les albums photo du foot
 
-La page `/five` affiche des albums que tout le monde peut consulter. Un admin y
+La page `/foot` affiche des albums que tout le monde peut consulter. Un admin y
 crée, renomme et supprime les albums, ajoute des photos et choisit la
-couverture, directement sur la page. Les fichiers sont dans le même dossier que
+couverture, directement sur la page. Un album peut être rattaché à un match : ses photos
+s'affichent alors sur la page du match. Les fichiers sont dans le même dossier que
 ceux des éditions vélo (`backend/uploads/`), et sont supprimés avec leur photo ou
 leur album.
 
@@ -189,6 +226,7 @@ leur album.
 | `POST` | `/api/logout` | joueur | révoque le jeton de la session |
 | `GET` | `/api/five` | public (jeton optionnel) | matchs, classement, et contexte du joueur s'il est connecté |
 | `GET` | `/api/five/leaderboard` | public | classement seul |
+| `GET` | `/api/five/matches/:id` | public (jeton optionnel) | un match ; les pronostics des autres n'apparaissent qu'une fois le match terminé |
 | `GET` | `/api/five/me` | joueur | pronostics et statistiques |
 | `POST` | `/api/five/pronostics` | joueur | enregistre ou remplace un pronostic `{ matchId, scoreHome, scoreAway }` |
 | `DELETE` | `/api/five/pronostics/:id` | joueur | retire un pronostic (match encore ouvert) |
@@ -234,10 +272,10 @@ lancer les migrations.
 
 | Table | Contenu |
 | --- | --- |
-| `five_matches` | rencontres : `kickoff_at`, équipes, lieu, score, statut |
+| `five_matches` | rencontres : `kickoff_at`, équipes, lieu, score, statut et résumé |
 | `five_pronostics` | un pronostic par `(user_id, match_id)` : score annoncé et points obtenus (`NULL` tant que le match n'est pas réglé) |
 | `velo_editions` | éditions vélo : année, titre, statut et blocs en JSON |
-| `gallery_albums` | albums photo : section, titre et couverture choisie |
+| `gallery_albums` | albums photo : section, titre, couverture choisie et match éventuel (`match_id`) |
 | `gallery_photos` | photos d'un album : fichier et auteur de l'envoi |
 | `password_reset_tokens` | jetons de réinitialisation hachés, à usage unique et valables une heure |
 

@@ -1,107 +1,85 @@
 import Link from "next/link";
-import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
-import SiteShell from "../components/SiteShell";
-import { Banner, Button, ButtonRow, EmptyState, Panel, Section, Spinner } from "../components/ui";
+import { useCallback } from "react";
+import {
+  Button,
+  Container,
+  Message,
+  PageStatus,
+  Row,
+  Section,
+  Stack,
+  Title2,
+  VisuallyHidden,
+} from "../components/ds";
+import { SiteLayout } from "../components/site/SiteLayout";
 import EditionView from "../components/velo/EditionView";
-import { errorMessage } from "../lib/api";
-import { Edition, veloApi } from "../lib/velo";
-
-type PageState = {
-  edition: Edition | null;
-  editions: { year: number; title: string }[];
-};
+import { useQuery } from "../lib/useQuery";
+import { useResource } from "../lib/useResource";
+import { veloApi } from "../lib/velo";
 
 export default function VeloPage() {
-  const router = useRouter();
-  const [page, setPage] = useState<PageState | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const requested = typeof router.query.edition === "string" ? router.query.edition : undefined;
-
-  useEffect(() => {
-    // Export statique : les paramètres d'URL ne sont connus qu'une fois prêts.
-    if (!router.isReady) {
-      return;
-    }
-
-    let current = true;
-    setError(null);
-
-    veloApi
-      .page(requested)
-      .then((payload) => current && setPage(payload))
-      .catch((cause) => {
-        if (current) {
-          setPage(null);
-          setError(errorMessage(cause));
-        }
-      });
-
-    return () => {
-      current = false;
-    };
-  }, [router.isReady, requested]);
+  const query = useQuery();
+  const requested = query?.edition;
+  const load = useCallback(() => veloApi.page(requested), [requested]);
+  // Export statique : les paramètres d'URL ne sont connus qu'une fois prêts.
+  const { data, error, reload } = useResource(query ? load : null);
+  const edition = data?.edition;
 
   return (
-    <SiteShell currentPath='/velo'>
-      {error && (
+    <SiteLayout
+      current='velo'
+      title={edition?.title ?? "Vélo"}
+      description='Les escapades à vélo de Bistouclette : parcours, étapes, photos et fichier GPX à télécharger.'
+    >
+      {!data && <PageStatus loading='Chargement de l’édition…' error={error} onRetry={reload} />}
+      {!data && error && requested && (
+        <Container style={{ paddingBottom: 52 }}>
+          <Button as={Link} href='/velo' $variant='second'>
+            Voir la dernière édition
+          </Button>
+        </Container>
+      )}
+
+      {data && !edition && (
         <Section>
-          <Panel>
-            <Banner $tone='danger' role='alert'>
-              {error}
-            </Banner>
-            {requested && (
-              <ButtonRow style={{ marginTop: 16 }}>
-                <Button as={Link} href='/velo' $variant='secondary'>
-                  Voir la dernière édition
-                </Button>
-              </ButtonRow>
-            )}
-          </Panel>
+          <Container>
+            <Message>Aucune édition n’est publiée pour le moment.</Message>
+          </Container>
         </Section>
       )}
 
-      {!error && !page && (
-        <Section>
-          <Panel>
-            <ButtonRow role='status'>
-              <Spinner aria-hidden='true' />
-              <span>Chargement de l’édition…</span>
-            </ButtonRow>
-          </Panel>
-        </Section>
+      {edition && (
+        <>
+          {!edition.blocks.some((block) => block.type === "hero" && block.title) && (
+            <VisuallyHidden as='h1'>{edition.title}</VisuallyHidden>
+          )}
+          {/* La clé remet l'étape choisie à zéro en changeant d'édition. */}
+          <EditionView key={edition.id} blocks={edition.blocks} />
+        </>
       )}
 
-      {page && !page.edition && (
-        <Section>
-          <EmptyState>Aucune édition n’est publiée pour le moment.</EmptyState>
+      {edition && data.editions.length > 1 && (
+        <Section as='nav' $tone='pale' $tight aria-label='Toutes les éditions'>
+          <Container>
+            <Stack>
+              <Title2>Toutes les éditions</Title2>
+              <Row>
+                {data.editions.map(({ year, title }) => (
+                  <Button
+                    key={year}
+                    as={Link}
+                    href={`/velo?edition=${year}`}
+                    $variant={year === edition.year ? "primary" : "second"}
+                    aria-current={year === edition.year ? "page" : undefined}
+                  >
+                    {title}
+                  </Button>
+                ))}
+              </Row>
+            </Stack>
+          </Container>
         </Section>
       )}
-
-      {page?.edition && <EditionView blocks={page.edition.blocks} />}
-
-      {page?.edition && page.editions.length > 1 && (
-        <Section as='nav' aria-label='Toutes les éditions'>
-          <Panel>
-            <h2 style={{ margin: "0 0 14px", fontSize: "1.3rem" }}>Toutes les éditions</h2>
-            <ButtonRow>
-              {page.editions.map(({ year, title }) => (
-                <Button
-                  key={year}
-                  as={Link}
-                  href={`/velo?edition=${year}`}
-                  $small
-                  $variant={year === page.edition?.year ? "primary" : "secondary"}
-                  aria-current={year === page.edition?.year ? "page" : undefined}
-                >
-                  {title}
-                </Button>
-              ))}
-            </ButtonRow>
-          </Panel>
-        </Section>
-      )}
-    </SiteShell>
+    </SiteLayout>
   );
 }

@@ -6,7 +6,12 @@ import {
   outcomeOf,
   successRate,
 } from 'App/domain/pronostics/pronostic-rules'
-import type { MatchRecord, PlayerRow, PronosticRecord } from '../../drivers/five/five-repository'
+import type {
+  MatchRecord,
+  PlayerRow,
+  PronosticRecord,
+  PronosticWithPlayer,
+} from '../../drivers/five/five-repository'
 
 /*
 |--------------------------------------------------------------------------
@@ -30,6 +35,7 @@ export function serializeMatch(match: MatchRecord, stats?: MatchStats) {
     home: match.home,
     away: match.away,
     venue: match.venue,
+    summary: match.summary,
     coefficient: match.coefficient,
     status: match.status,
     score: hasScore ? { home: match.scoreHome, away: match.scoreAway } : null,
@@ -50,6 +56,28 @@ export function serializePronostic(pronostic: PronosticRecord) {
     grade: pronostic.points === null ? null : gradeOf(pronostic.points, pronostic.coefficient),
     createdAt: pronostic.createdAt.toISOString(),
     settledAt: pronostic.settledAt ? pronostic.settledAt.toISOString() : null,
+  }
+}
+
+/**
+ * Page publique d'un match. Les pronostics de chacun ne sont dévoilés qu'une
+ * fois le résultat saisi : avant, ils donneraient des idées aux autres joueurs.
+ */
+export function serializeMatchPage(match: MatchRecord, pronostics: PronosticWithPlayer[]) {
+  const revealed = match.status === 'finished' ? pronostics : []
+
+  return {
+    match: serializeMatch(match),
+    pronostics: revealed
+      .map((item) => ({
+        userId: item.userId,
+        player: item.displayName,
+        scoreHome: item.scoreHome,
+        scoreAway: item.scoreAway,
+        points: item.points,
+        grade: serializePronostic(item).grade,
+      }))
+      .sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || a.player.localeCompare(b.player, 'fr')),
   }
 }
 
