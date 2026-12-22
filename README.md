@@ -152,10 +152,11 @@ accessibles avec `/velo?edition=2023`. Les admins les gèrent dans
   Pour ajouter un type de bloc, compléter aussi `lib/velo.ts`,
   `components/velo/EditionView.tsx` et `components/velo/EditionEditor.tsx`.
 - Les photos sont réduites à 1920 px et converties en JPEG dans le navigateur.
-  Photos et GPX sont stockés dans `backend/uploads/` (ou `UPLOADS_DIR`), que le
+  Photos et GPX sont stockés dans `backend/uploads/` (ou `UPLOAD_DIR`), que le
   déploiement ne touche pas. **Ce dossier n'est pas dans Git : il doit être
-  sauvegardé avec la base.** Retirer une photo d'une édition ne supprime pas le
-  fichier.
+  sauvegardé avec la base.** Un fichier retiré est supprimé à l'enregistrement si
+  aucune autre édition ne l'utilise ; un fichier envoyé sans enregistrer reste
+  sur le disque.
 
 ## API
 

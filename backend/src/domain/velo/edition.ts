@@ -66,6 +66,12 @@ export class VeloError extends Error {
 const IMAGE_SOURCE = /^(?:\/api\/velo\/media\/[0-9a-f]{40}\.jpg|\/dos\.png|\/trace\.png)$/
 const GPX_SOURCE = /^(?:\/api\/velo\/media\/[0-9a-f]{40}\.gpx|\/BISTOUCLETTE_2023\.gpx)$/
 
+/** Noms des fichiers envoyés par l'admin et utilisés par ces blocs. */
+export function mediaNames(blocks: EditionBlock[]): string[] {
+  const found = JSON.stringify(blocks).matchAll(/\/api\/velo\/media\/([0-9a-f]{40}\.(?:jpg|gpx))/g)
+  return [...new Set([...found].map((match) => match[1]))]
+}
+
 type Raw = Record<string, unknown>
 
 const invalid = (message: string) => new VeloError('INVALID_EDITION', message)

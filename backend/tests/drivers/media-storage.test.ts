@@ -7,9 +7,9 @@ import { readMedia, saveMedia } from '../../src/drivers/velo/media-storage'
 
 test('stockage des fichiers envoyés', async (context) => {
   const directory = await mkdtemp(join(tmpdir(), 'bistouclette-'))
-  process.env.UPLOADS_DIR = directory
+  process.env.UPLOAD_DIR = directory
   context.after(async () => {
-    delete process.env.UPLOADS_DIR
+    delete process.env.UPLOAD_DIR
     await rm(directory, { recursive: true })
   })
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])

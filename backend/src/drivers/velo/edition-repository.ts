@@ -1,5 +1,11 @@
 import Database from 'App/drivers/mysql/mysql'
-import { VeloError, type EditionInput, type EditionStatus } from 'App/domain/velo/edition'
+import {
+  mediaNames,
+  VeloError,
+  type EditionInput,
+  type EditionStatus,
+} from 'App/domain/velo/edition'
+import { removeMedia } from 'App/drivers/velo/media-storage'
 import { EDITION_2023 } from 'App/domain/velo/edition-2023'
 
 export type Edition = EditionInput & { id: number; updatedAt: string }
@@ -100,8 +106,27 @@ export async function createEdition(input: EditionInput): Promise<Edition> {
   }
 }
 
+/**
+ * Supprime les fichiers que cette édition n'utilise plus, sauf si une autre
+ * s'en sert : un même fichier envoyé deux fois n'est stocké qu'une fois.
+ */
+async function cleanMedia(before: Edition, after: EditionInput['blocks']) {
+  const kept = new Set(mediaNames(after))
+  for (const name of mediaNames(before.blocks).filter((item) => !kept.has(item))) {
+    try {
+      const used = await rows('SELECT id FROM velo_editions WHERE blocks LIKE ? LIMIT 1', [
+        `%${name}%`,
+      ])
+      if (used.length === 0) await removeMedia(name)
+    } catch (error) {
+      // L'édition est déjà enregistrée : un fichier resté en trop n'est pas un échec.
+      console.error('Fichier vélo non supprimé', name, error)
+    }
+  }
+}
+
 export async function updateEdition(id: number, input: EditionInput): Promise<Edition> {
-  await findEdition(id)
+  const before = await findEdition(id)
   try {
     await Database.rawQuery(
       'UPDATE velo_editions SET year = ?, title = ?, status = ?, blocks = ? WHERE id = ?',
@@ -110,6 +135,7 @@ export async function updateEdition(id: number, input: EditionInput): Promise<Ed
   } catch (error) {
     rethrowDuplicate(error, input.year)
   }
+  await cleanMedia(before, input.blocks)
   return findEdition(id)
 }
 
@@ -123,5 +149,6 @@ export async function restoreEdition2023(): Promise<Edition> {
 export async function deleteEdition(id: number): Promise<Edition> {
   const edition = await findEdition(id)
   await Database.rawQuery('DELETE FROM velo_editions WHERE id = ?', [id])
+  await cleanMedia(edition, [])
   return edition
 }

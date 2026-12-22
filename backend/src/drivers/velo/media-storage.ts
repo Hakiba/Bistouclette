@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { VeloError } from 'App/domain/velo/edition'
 
@@ -13,7 +13,7 @@ type Extension = keyof typeof TYPES
  * les fichiers envoyés vivent donc à côté, dans backend/uploads.
  */
 function uploadsPath(): string {
-  if (process.env.UPLOADS_DIR) return process.env.UPLOADS_DIR
+  if (process.env.UPLOAD_DIR) return process.env.UPLOAD_DIR
   const root = join(__dirname, '..', '..', '..')
   return join(basename(root) === 'build' ? dirname(root) : root, 'uploads')
 }
@@ -44,6 +44,10 @@ export async function saveMedia(content: Buffer): Promise<string> {
   await writeFile(temporary, content)
   await rename(temporary, join(directory, name))
   return `/api/velo/media/${name}`
+}
+
+export async function removeMedia(name: string): Promise<void> {
+  await rm(join(uploadsPath(), name), { force: true })
 }
 
 export async function readMedia(name: string): Promise<{ content: Buffer; type: string }> {

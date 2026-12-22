@@ -1,6 +1,8 @@
 import Image from "next/image";
+import { useCallback, useState } from "react";
 import styled from "styled-components";
 import { EditionBlock, EditionImage, STAT_ICONS, mediaUrl } from "../../lib/velo";
+import Lightbox from "../Lightbox";
 import { bp, fluidColumns, shrinkable, theme } from "../ui";
 
 /** Rendu public d'une édition, réutilisé tel quel pour l'aperçu de l'admin. */
@@ -201,6 +203,9 @@ const MediaRow = styled.div<{ $side: "left" | "right"; $single: boolean }>`
     width: 100%;
     height: auto;
     border-radius: 22px;
+  }
+
+  > button {
     order: ${({ $side }) => ($side === "right" ? 1 : 0)};
   }
 
@@ -209,9 +214,25 @@ const MediaRow = styled.div<{ $side: "left" | "right"; $single: boolean }>`
     grid-template-columns: 1fr;
     gap: 16px;
 
-    img {
+    > button {
       order: 0;
     }
+  }
+`;
+
+const ZoomButton = styled.button`
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 22px;
+  background: none;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 3px solid ${theme.primary};
+    outline-offset: 2px;
   }
 `;
 
@@ -303,6 +324,35 @@ function Photo({ image, width = 1200, height = 800 }: { image: EditionImage; wid
   return <Image src={mediaUrl(image.src)} alt={image.alt} width={width} height={height} />;
 }
 
+/** Photos cliquables : chacune s'ouvre en grand et on passe de l'une à l'autre. */
+function ZoomablePhotos({ images, height }: { images: EditionImage[]; height?: number }) {
+  const [opened, setOpened] = useState<number | null>(null);
+  const close = useCallback(() => setOpened(null), []);
+
+  return (
+    <>
+      {images.map((image, index) => (
+        <ZoomButton
+          key={`${image.src}-${index}`}
+          type='button'
+          aria-label={`Agrandir la photo${image.alt ? ` : ${image.alt}` : ` ${index + 1}`}`}
+          onClick={() => setOpened(index)}
+        >
+          <Photo image={image} height={height} />
+        </ZoomButton>
+      ))}
+      {opened !== null && images[opened] && (
+        <Lightbox
+          images={images.map((image) => ({ src: mediaUrl(image.src), alt: image.alt }))}
+          index={opened}
+          onChange={setOpened}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
+
 function Block({ block }: { block: EditionBlock }) {
   switch (block.type) {
     case "hero":
@@ -354,7 +404,7 @@ function Block({ block }: { block: EditionBlock }) {
         <Section>
           <TraceCard>
             <MediaRow $side={block.side} $single={!block.image || (!block.title && !block.text)}>
-              {block.image && <Photo image={block.image} />}
+              {block.image && <ZoomablePhotos images={[block.image]} />}
               {(block.title || block.text) && (
                 <div>
                   {block.title && <SectionTitle>{block.title}</SectionTitle>}
@@ -371,9 +421,7 @@ function Block({ block }: { block: EditionBlock }) {
         <Section>
           {block.title && <SectionTitle>{block.title}</SectionTitle>}
           <Gallery $single={block.images.length === 1}>
-            {block.images.map((image, index) => (
-              <Photo key={`${image.src}-${index}`} image={image} />
-            ))}
+            <ZoomablePhotos images={block.images} />
           </Gallery>
         </Section>
       );
@@ -403,7 +451,7 @@ function Block({ block }: { block: EditionBlock }) {
           <TraceCard>
             {block.image && (
               <Picture>
-                <Photo image={block.image} height={700} />
+                <ZoomablePhotos images={[block.image]} height={700} />
               </Picture>
             )}
             {block.gpx && (

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseEdition } from '../../src/domain/velo/edition'
+import { mediaNames, parseEdition } from '../../src/domain/velo/edition'
 import { EDITION_2023 } from '../../src/domain/velo/edition-2023'
 
 const edition = (blocks: unknown[], status = 'draft') => ({
@@ -42,4 +42,16 @@ test('une édition invalide est refusée', () => {
 test('un brouillon peut être vide, pas une édition publiée', () => {
   assert.equal(parseEdition(edition([])).blocks.length, 0)
   assert.throws(() => parseEdition(edition([], 'published')), /au moins un bloc/)
+})
+
+test('seuls les fichiers envoyés sont candidats à la suppression', () => {
+  const name = `${'a'.repeat(40)}.jpg`
+  const { blocks } = parseEdition(
+    edition([
+      gallery(`/api/velo/media/${name}`),
+      { ...gallery(`/api/velo/media/${name}`), id: 'b' },
+      { ...gallery('/dos.png'), id: 'c' },
+    ])
+  )
+  assert.deepEqual(mediaNames(blocks), [name])
 })

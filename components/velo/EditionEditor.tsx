@@ -152,7 +152,7 @@ function OrderButtons({
 }
 
 /** Envoi de fichiers suivi par l'éditeur : l'enregistrement attend la fin. */
-type Upload = (task: () => Promise<void>) => Promise<void>;
+type Upload = (...tasks: (() => Promise<void>)[]) => Promise<void>;
 
 function FileField({
   label,
@@ -297,14 +297,14 @@ function BlockFields({ block, change, upload }: { block: EditionBlock; change: C
             accept='image/*'
             multiple
             onFiles={(files) =>
-              upload(async () => {
-                for (const file of files) {
+              upload(
+                ...files.map((file) => async () => {
                   const image = await uploadPhoto(file);
                   change((current) =>
                     current.type === "gallery" ? { ...current, images: current.images.concat(image) } : current,
                   );
-                }
-              })
+                }),
+              )
             }
           />
         </>
@@ -448,7 +448,7 @@ export default function EditionEditor() {
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [uploads, setUploads] = useState(0);
+  const [uploads, setUploads] = useState({ done: 0, total: 0 });
   const [newBlock, setNewBlock] = useState<BlockType>("text");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
@@ -501,16 +501,26 @@ export default function EditionEditor() {
     }
   };
 
-  const upload: Upload = async (task) => {
-    setUploads((count) => count + 1);
+  const upload: Upload = async (...tasks) => {
+    let remaining = tasks.length;
+    // Plusieurs envois peuvent se chevaucher : le compteur repart à zéro quand tous sont finis.
+    const finish = (count: number) =>
+      setUploads(({ done, total }) =>
+        done + count >= total ? { done: 0, total: 0 } : { done: done + count, total },
+      );
+
+    setUploads(({ done, total }) => ({ done, total: total + tasks.length }));
     setFeedback(null);
 
     try {
-      await task();
+      for (const task of tasks) {
+        await task();
+        remaining -= 1;
+        finish(1);
+      }
     } catch (error) {
       setFeedback({ tone: "danger", message: errorMessage(error) });
-    } finally {
-      setUploads((count) => count - 1);
+      finish(remaining);
     }
   };
 
@@ -583,7 +593,7 @@ export default function EditionEditor() {
     open(createDraft(year));
   };
 
-  const locked = busy || uploads > 0;
+  const locked = busy || uploads.total > 0;
 
   const feedbackBanner = feedback && (
     <Banner $tone={feedback.tone} role={feedback.tone === "danger" ? "alert" : "status"}>
@@ -776,10 +786,12 @@ export default function EditionEditor() {
         <Panel>
           <Stack>
             {feedbackBanner}
-            {uploads > 0 && (
+            {uploads.total > 0 && (
               <ButtonRow role='status'>
                 <Spinner aria-hidden='true' />
-                <span>Envoi en cours…</span>
+                <span>
+                  Envoi {uploads.done + 1}/{uploads.total}…
+                </span>
               </ButtonRow>
             )}
             <ButtonRow>
