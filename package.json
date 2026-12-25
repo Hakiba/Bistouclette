@@ -20,7 +20,7 @@
     "bcryptjs": "^3.0.3",
     "js-cookie": "^3.0.8",
     "mysql2": "^3.27.0",
-    "next": "^16.5.2",
+    "next": "^16.5.3",
     "next-auth": "^4.24.15",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -35,7 +35,7 @@
     "autoprefixer": "^10.7.1",
     "cross-env": "^10.1.0",
     "eslint": "^10.17.0",
-    "eslint-config-next": "^16.5.2",
+    "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.2"
