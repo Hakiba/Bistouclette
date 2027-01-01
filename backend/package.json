@@ -46,8 +46,8 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "prettier": "^3.10.3",
-    "tsc-alias": "^1.9.12",
-    "tsx": "^4.23.16",
+    "tsc-alias": "^1.9.13",
+    "tsx": "^4.23.18",
     "typescript": "^7.1.2"
   },
   "dependencies": {
